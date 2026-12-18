@@ -1,5 +1,14 @@
-// Gera os cards SVG (dark + light) em profile/cards-v9/ e o README.md.
-// cards-v9: caminho novo para furar o cache de imagens (camo) do GitHub.
+// Gera os cards SVG (dark + light) em profile/cards-v10/ e o README.md.
+// cards-v10: caminho novo para furar o cache de imagens (camo) do GitHub.
+//
+// SISTEMA DE ESPAÇAMENTO (v10, alinhamento perfeito mesmo contrariando o Notion):
+// grade total de 1280px. Cada SVG é uma célula da grade (full 1280, metade 640,
+// link 320) e o card visível é recuado 8px nas laterais e 6px em cima/embaixo,
+// ou seja: gap horizontal de 16px entre vizinhos, bordas externas alinhadas em
+// x=8 e x=1272 em todas as fileiras, e gap vertical de ~16px (6+6+descendente
+// da linha) entre fileiras. Padding interno único de 40px, título na baseline
+// y=52, pares com altura idêntica. No README, larguras 100%/50%/25% sem espaço
+// entre imagens da mesma fileira e <br> entre fileiras (sem margens de <p>).
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -224,13 +233,17 @@ text{font-family:'JBM',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @keyframes sweep{0%,52%{transform:translateX(-280px);opacity:0}55%{opacity:.3}63%{transform:translateX(820px);opacity:0}100%{transform:translateX(820px);opacity:0}}
 /* Sem bloqueio de prefers-reduced-motion: no Android, 'Remover animações' congela o README inteiro; a animação é o ponto do perfil (decisão do dono). */`;
 
+// w/h = tamanho VISÍVEL do card; o canvas soma o recuo da grade (8px laterais,
+// 6px verticais) para os gaps entre cards serem exatos no README.
 async function card(w, h, theme, body, plainText) {
   const t = THEMES[theme];
   const css = (await fontCss(plainText)) + baseCss() + "\n" + animCss();
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w + 16}" height="${h + 12}" viewBox="0 0 ${w + 16} ${h + 12}" role="img">
 <style>${css}</style>
-<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="24" fill="${t.bg}" stroke="${t.border}" stroke-width="2"/>
+<rect x="9" y="7" width="${w - 2}" height="${h - 2}" rx="24" fill="${t.bg}" stroke="${t.border}" stroke-width="2"/>
+<g transform="translate(8 6)">
 ${body}
+</g>
 </svg>`;
 }
 
@@ -315,7 +328,7 @@ function headerCard(theme) {
   const t = THEMES[theme];
   let b = "";
   // foto: grade 56×56, 7 tons de vermelho, mesmo espaço (348px) do modelo
-  const pitch = 348 / PHOTO_N, ps = 5, px = 44, py = 36;
+  const pitch = 348 / PHOTO_N, ps = 5, px = 40, py = 36;
   for (let row = 0; row < PHOTO_N; row++) for (let col = 0; col < PHOTO_N; col++) {
     const tone = photoTone(theme, PHOTO[row * PHOTO_N + col]);
     // como no vídeo: a foto nasce de pontinhos esparsos que adensam em
@@ -325,8 +338,9 @@ function headerCard(theme) {
     b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
-  const name = config.name, ns = 16.4, ng = 2.6, np = ns + ng, nx = 438, ny = 64;
-  const cols = name.length * 6 - 1;
+  const name = config.name, cols0 = name.length * 6 - 1, nx = 428, ny = 72;
+  const np = (1264 - 40 - nx) / cols0, ns = np - 2.6;
+  const cols = cols0;
   b += `<defs><linearGradient id="sweepG" x1="0" x2="1"><stop offset="0" stop-color="${t.squares[4]}" stop-opacity="0"/><stop offset=".5" stop-color="${t.squares[4]}" stop-opacity=".8"/><stop offset="1" stop-color="${t.squares[4]}" stop-opacity="0"/></linearGradient>
 <clipPath id="nameClip"><rect x="${nx}" y="${ny - 6}" width="${cols * np}" height="${7 * np + 12}"/></clipPath></defs>`;
   for (let row = 0; row < 7; row++) for (let col = 0; col < cols; col++) {
@@ -350,19 +364,19 @@ function headerCard(theme) {
   }
   b += `<g clip-path="url(#nameClip)"><rect class="sweep" x="${nx}" y="${ny - 6}" width="220" height="${7 * np + 12}" fill="url(#sweepG)"/></g>`;
   const tx = nx + 2;
-  b += txt(tx, 264, config.role, 24, t.text, { weight: 700, delay: 3.35 });
-  b += sq(tx, 296, 13, t.squares[3], 3.6);
-  b += txt(tx + 23, 308, config.location, 19, t.sub, { delay: 3.65, cls: "fadeL" });
+  b += txt(tx, 272, config.role, 24, t.text, { weight: 700, delay: 3.35 });
+  b += sq(tx, 304, 13, t.squares[3], 3.6);
+  b += txt(tx + 23, 316, config.location, 19, t.sub, { delay: 3.65, cls: "fadeL" });
   const plain = config.role + config.location;
-  return card(1280, 420, theme, b, plain);
+  return card(1264, 420, theme, b, plain);
 }
 
 // ---------- 2) About: git log ----------
 function aboutCard(theme) {
   const t = THEMES[theme];
-  const rows = config.about, top = 112, rh = 54, h = top + rows.length * rh + 28;
-  let b = label(t, 44, 58, "about", 0.1, "git log --graph");
-  const lineX = 72;
+  const rows = config.about, top = 112, rh = 54, h = top + (rows.length - 1) * rh + 40;
+  let b = label(t, 40, 52, "about", 0.1, "git log --graph");
+  const lineX = 68;
   b += `<line class="tf ${animClass("draw", 0.35, 2.2)}" style="stroke-dasharray:420" x1="${lineX}" y1="${top - 14}" x2="${lineX}" y2="${top + (rows.length - 1) * rh}" stroke="${t.squares[3]}" stroke-width="3" stroke-linecap="round"/>`;
   rows.forEach((r, i) => {
     const y = top + i * rh, d = 0.45 + i * 0.34;
@@ -372,26 +386,26 @@ function aboutCard(theme) {
     } else {
       b += sq(lineX - 8, y - 14, 16, t.squares[3], d);
     }
-    b += txt(108, y, hash, 18, t.sub, { delay: d + 0.05, cls: "fadeL" });
-    let mx = 202;
+    b += txt(104, y, hash, 18, t.sub, { delay: d + 0.05, cls: "fadeL" });
+    let mx = 198;
     if (r.head) {
       b += txt(mx, y, "(HEAD → main)", 18, t.squares[3], { weight: 700, delay: d + 0.12, cls: "fadeL" });
       mx += 158;
     }
     b += txt(mx, y, r.message, r.head ? 17 : 18, t.text, { delay: d + 0.16 });
-    b += txt(1218, y, r.date, 16, t.sub, { anchor: "end", delay: d + 0.22 });
+    b += txt(1224, y, r.date, 16, t.sub, { anchor: "end", delay: d + 0.22 });
   });
   const plain = "about git log --graph (HEAD → main) " + rows.map((r) => r.message + r.date).join("");
-  return card(1280, h, theme, b, plain);
+  return card(1264, h, theme, b, plain);
 }
 
 // ---------- 3) Stack: blocos que viram ----------
 function stackCard(theme) {
   const t = THEMES[theme];
-  const perRow = 8, bw = 142, bh = 104, gap = 10.6, x0 = 44, y0 = 92;
+  const perRow = 8, gap = 12, bw = (1264 - 80 - (perRow - 1) * gap) / perRow, bh = 104, x0 = 40, y0 = 88;
   const rowsN = Math.ceil(config.stack.length / perRow);
-  const h = y0 + rowsN * bh + (rowsN - 1) * gap + 34;
-  let b = label(t, 44, 58, "stack", 0.1, `ls ~/stack | wc -l   ${config.stack.length}`);
+  const h = y0 + rowsN * bh + (rowsN - 1) * gap + 40;
+  let b = label(t, 40, 52, "stack", 0.1, `ls ~/stack | wc -l   ${config.stack.length}`);
   config.stack.forEach((name, i) => {
     const col = i % perRow, row = Math.floor(i / perRow);
     const x = x0 + col * (bw + gap), y = y0 + row * (bh + gap);
@@ -402,17 +416,17 @@ function stackCard(theme) {
       : customIcon(name, x + bw / 2 - 21, y + 8, 42, t);
     b += grp("flip", d, `<rect x="${r2(x)}" y="${r2(y)}" width="${bw}" height="${bh}" rx="16" fill="${t.chip}" stroke="${t.border}" stroke-width="1.5"/>${iconSvg}${txt(x + bw / 2, y + 82, name, name.length > 10 ? 15 : 17, t.text, { weight: 700, anchor: "middle", cls: null })}`);
   });
-  return card(1280, h, theme, b, "stack ls ~/stack | wc -l " + config.stack.length + " " + config.stack.join(""));
+  return card(1264, h, theme, b, "stack ls ~/stack | wc -l " + config.stack.length + " " + config.stack.join(""));
 }
 
 // ---------- 4) Stats (meia largura): torres largas de barras ----------
 function statsCard(theme) {
-  const t = THEMES[theme], W = 630, H = 372;
-  let b = label(t, 40, 56, "stats", 0.1, "gh api user");
-  const base = 304, bw = 66, bh = 13, bg = 3;
+  const t = THEMES[theme], W = 624, H = 364;
+  let b = label(t, 40, 52, "stats", 0.1, "gh api user");
+  const base = 300, bw = 68, bh = 13, bg = 3;
   const max = Math.max(...stats.map((x) => x.value), 1);
   stats.forEach((s, i) => {
-    const cx = 82 + i * 116;
+    const cx = 40 + (W - 80) / 10 + i * ((W - 80) / 5);
     const blocks = s.value === 0 ? 0 : Math.max(2, Math.round(2 + (Math.log10(s.value + 1) / Math.log10(max + 1)) * 9));
     const towerStart = 0.3 + i * 0.28;
     for (let k = 0; k < blocks; k++) {
@@ -425,12 +439,6 @@ function statsCard(theme) {
     }
     const numY = base - Math.max(blocks, 1) * (bh + bg) - 14;
     const towerDone = towerStart + Math.max(blocks - 1, 0) * 0.13 + 0.4;
-    if (s.value > 1) {
-      const steps = [...new Set([0.3, 0.55, 0.8].map((f) => Math.round(s.value * f)))].filter((v) => v > 0 && v < s.value);
-      steps.forEach((v, j) => {
-        b += txt(cx, numY, String(v), 25, t.sub, { weight: 700, anchor: "middle", cls: "ghost", opacity: 0, delay: towerDone - 0.5 + j * 0.2, dur: 0.3 });
-      });
-    }
     b += txt(cx, numY, s.value.toLocaleString("en-US"), 25, t.text, { weight: 700, anchor: "middle", cls: "chip", delay: towerDone + 0.12 });
     b += txt(cx, base + 32, s.label, 16, t.sub, { anchor: "middle", delay: 0.5 + i * 0.15 });
   });
@@ -439,25 +447,26 @@ function statsCard(theme) {
 
 // ---------- 5) Languages (meia largura): grade 10×10 ----------
 function languagesCard(theme) {
-  const t = THEMES[theme], W = 630, H = 372;
-  let b = label(t, 40, 56, "languages", 0.1, "100 squares = 100%");
-  const total = languages.reduce((a, l) => a + l.count, 0) || 1;
-  let shares = languages.map((l) => ({ ...l, exact: (l.count / total) * 100, pct: Math.floor((l.count / total) * 100) }));
+  const t = THEMES[theme], W = 624, H = 364;
+  let b = label(t, 40, 52, "languages", 0.1, "100 squares = 100%");
+  const topLangs = [...languages].sort((a, b) => b.count - a.count).slice(0, 6);
+  const total = topLangs.reduce((a, l) => a + l.count, 0) || 1;
+  let shares = topLangs.map((l) => ({ ...l, exact: (l.count / total) * 100, pct: Math.floor((l.count / total) * 100) }));
   [...shares].sort((a, b) => (b.exact % 1) - (a.exact % 1))
     .slice(0, 100 - shares.reduce((a, l) => a + l.pct, 0)).forEach((l) => l.pct++);
   const cells = [];
   shares.forEach((l) => { for (let i = 0; i < l.pct; i++) cells.push(l.name); });
-  const gs = 22, gg = 4.6, gx = 52, gy = 88;
+  const gs = 24, gg = 4, gx = 40, gy = 62;
   cells.slice(0, 100).forEach((name, i) => {
     const col = i % 10, row = Math.floor(i / 10);
     // grade preenche quadrado a quadrado em onda diagonal
     b += sq(gx + col * (gs + gg), gy + row * (gs + gg), gs, LANG_COLORS[name] ?? t.squares[3], 0.3 + i * 0.023);
   });
   shares.forEach((l, i) => {
-    const y = 112 + i * 42, d = 1.6 + i * 0.22;
-    b += sq(404, y - 15, 17, LANG_COLORS[l.name] ?? t.squares[3], d);
-    b += txt(432, y, l.name, 17, t.text, { weight: 700, delay: d + 0.06, cls: "fadeL" });
-    b += txt(594, y, `${l.pct}%`, 17, t.sub, { anchor: "end", delay: d + 0.14, cls: "chip" });
+    const y = 82 + i * 48, d = 1.1 + i * 0.18;
+    b += sq(356, y - 15, 17, LANG_COLORS[l.name] ?? t.squares[3], d);
+    b += txt(384, y, l.name, 17, t.text, { weight: 700, delay: d + 0.06, cls: "fadeL" });
+    b += txt(584, y, `${l.pct}%`, 17, t.sub, { anchor: "end", delay: d + 0.14, cls: "chip" });
   });
   return card(W, H, theme, b, "languages 100 squares = 100% " + shares.map((l) => l.name + l.pct).join(""));
 }
@@ -486,8 +495,8 @@ function streakCard(theme) {
   }
   const monthFmt = (iso) => iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—";
 
-  let b = label(t, 44, 56, "streak", 0.1, "contribution calendar");
-  const gs = 13.5, gg = 3.6, gp = gs + gg, gx = 104, gy = 112;
+  let b = label(t, 40, 52, "streak", 0.1, "contribution calendar");
+  const gs = 13.5, gp = (960 - 100 - gs) / 52, gg = gp - gs, gx = 100, gy = 112;
   const firstDow = days[0].dow;
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const seenMonths = new Set();
@@ -503,7 +512,7 @@ function streakCard(theme) {
     }
   });
   [["Mon", 1], ["Wed", 3], ["Fri", 5]].forEach(([name, row], i) => {
-    b += txt(88, gy + row * gp + 12, name, 13, t.sub, { anchor: "end", delay: 0.3 + i * 0.1, cls: "fadeL" });
+    b += txt(86, gy + row * gp + 12, name, 13, t.sub, { anchor: "end", delay: 0.3 + i * 0.1, cls: "fadeL" });
   });
   days.forEach((d, i) => {
     const idx = i + firstDow, col = Math.floor(idx / 7), row = idx % 7;
@@ -524,18 +533,18 @@ function streakCard(theme) {
     [`${best} ${best === 1 ? "day" : "days"}`, `longest streak  ${monthFmt(bestStart)} – ${monthFmt(bestEnd)}`, t.text],
   ];
   statsRow.forEach(([big, small, color], i) => {
-    const x = 1032, y = 128 + i * 72, d = 1.9 + i * 0.25;
+    const x = 1008, y = 128 + i * 72, d = 1.9 + i * 0.25;
     b += txt(x, y, big, 25, color, { weight: 700, delay: d, cls: "chip" });
-    b += txt(x, y + 24, small, 12.5, t.sub, { delay: d + 0.12, cls: "fadeL" });
+    b += txt(x, y + 24, small, 11.5, t.sub, { delay: d + 0.12, cls: "fadeL" });
   });
   const plain = `streak contribution calendar Mon Wed Fri ${monthNames.join(" ")} contributions this year current streak longest streak day days ${contributions.total} ${monthFmt(bestStart)} ${monthFmt(bestEnd)}`;
-  return card(1280, H, theme, b, plain);
+  return card(1264, H, theme, b, plain);
 }
 
 // ---------- 7) Projects ----------
 function projectsTitleCard(theme) {
   const t = THEMES[theme];
-  return card(1280, 82, theme, label(t, 44, 52, "projects", 0.1, "gh repo list --pinned"), "projects gh repo list --pinned");
+  return card(1264, 80, theme, label(t, 40, 52, "projects", 0.1, "gh repo list --pinned"), "projects gh repo list --pinned");
 }
 function wrap(text, max) {
   const words = text.split(" "), lines = [];
@@ -548,23 +557,23 @@ function wrap(text, max) {
   return lines.slice(0, 2);
 }
 function projectCard(theme, p, idx) {
-  const t = THEMES[theme], W = 630, H = 206;
+  const t = THEMES[theme], W = 624, H = 200;
   let b = "";
   const base = idx * 0.16;
   // ícone de repositório, nome vermelho e Public, como no modelo
   b += grp("flip", base + 0.15, `<g transform="translate(40 34)" fill="none" stroke="${t.sub}" stroke-width="2"><rect x="0" y="0" width="19" height="23" rx="3"/><path d="M0 17h19M5 6h9"/></g>`);
   b += txt(72, 55, p.name, 23, t.squares[3], { weight: 700, delay: base + 0.3, cls: "fadeL" });
   b += txt(82 + p.name.length * 13.9, 55, "Public", 14, t.sub, { delay: base + 0.42 });
-  for (let i = 0; i < 3; i++) b += sq(538 + i * 20, 38, 12, t.squares[3 - i], base + 0.35 + i * 0.1);
-  wrap(p.description, 54).forEach((line, i) =>
-    b += txt(40, 94 + i * 26, line, 17, t.sub, { delay: base + 0.55 + i * 0.14 }));
+  for (let i = 0; i < 3; i++) b += sq(532 + i * 20, 38, 12, t.squares[3 - i], base + 0.35 + i * 0.1);
+  wrap(p.description, 52).forEach((line, i) =>
+    b += txt(40, 96 + i * 26, line, 17, t.sub, { delay: base + 0.55 + i * 0.14 }));
   let x = 40;
-  b += `<circle class="tf ${animClass("pop", base + 0.95)}" cx="${x + 7}" cy="164" r="7" fill="${LANG_COLORS[p.language] ?? t.squares[3]}"/>`;
-  b += txt(x + 22, 170, p.language, 16, t.text, { weight: 700, delay: base + 0.98, cls: "fadeL" });
+  b += `<circle class="tf ${animClass("pop", base + 0.95)}" cx="${x + 7}" cy="158" r="7" fill="${LANG_COLORS[p.language] ?? t.squares[3]}"/>`;
+  b += txt(x + 22, 164, p.language, 16, t.text, { weight: 700, delay: base + 0.98, cls: "fadeL" });
   x += 36 + p.language.length * 9.7;
   p.tags.forEach((tag, ti) => {
-    if (x + tag.length * 9 > 596) return;
-    b += txt(x, 170, tag, 15, t.sub, { delay: base + 1.08 + ti * 0.12, cls: "fadeL" });
+    if (x + tag.length * 9 > 584) return;
+    b += txt(x, 164, tag, 15, t.sub, { delay: base + 1.08 + ti * 0.12, cls: "fadeL" });
     x += tag.length * 9.1 + 26;
   });
   return card(W, H, theme, b, p.name + " Public " + p.description + p.language + p.tags.join(""));
@@ -572,7 +581,7 @@ function projectCard(theme, p, idx) {
 
 // ---------- 8) Links ----------
 function linkCard(theme, link, idx) {
-  const t = THEMES[theme], W = 300, H = 96;
+  const t = THEMES[theme], W = 304, H = 96;
   const labelW = link.label.length * 13.3;
   const totalW = 40 + 16 + labelW;
   const x = (W - totalW) / 2;
@@ -589,22 +598,22 @@ function linkCard(theme, link, idx) {
 
 // ---------- 9) Footer ----------
 function footerCard(theme) {
-  const t = THEMES[theme], H = 164;
+  const t = THEMES[theme], H = 156;
   const cmd = "git push origin main";
   const cmdW = (cmd.length + 2) * 14.5;
-  let b = txt(44, 58, "$", 24, t.squares[3], { weight: 700, cls: null });
-  b += txt(74, 58, cmd, 24, t.text, { weight: 700, cls: null });
-  b += `<rect class="tr ${animClass("typeCover", 0.3, 1.15)}" opacity="0" x="40" y="30" width="${r2(cmdW + 18)}" height="40" fill="${t.bg}"/>`;
-  b += `<rect class="tf ${animClass("cursor", 0.3, 1.15, { dist: cmdW + 10 })}" opacity="0" x="46" y="36" width="13" height="26" rx="3" fill="${t.squares[3]}"/>`;
-  b += txt(1218, 58, "open ~/links", 15, t.sub, { anchor: "end", delay: 1.5 });
-  const n = 56, gs = 15, gg = 5.4;
+  let b = txt(40, 56, "$", 24, t.squares[3], { weight: 700, cls: null });
+  b += txt(70, 56, cmd, 24, t.text, { weight: 700, cls: null });
+  b += `<rect class="tr ${animClass("typeCover", 0.3, 1.15)}" opacity="0" x="36" y="28" width="${r2(cmdW + 18)}" height="40" fill="${t.bg}"/>`;
+  b += `<rect class="tf ${animClass("cursor", 0.3, 1.15, { dist: cmdW + 10 })}" opacity="0" x="42" y="34" width="13" height="26" rx="3" fill="${t.squares[3]}"/>`;
+  b += txt(1224, 56, "open ~/links", 15, t.sub, { anchor: "end", delay: 1.5 });
+  const n = 56, gs = 16, gg = (1264 - 80 - n * gs) / (n - 1);
   for (let i = 0; i < n; i++) {
     const tone = i === n - 1 ? 4 : i > n - 10 ? 3 : i > n - 26 ? 2 : 1;
-    b += sq(44 + i * (gs + gg), 84, gs, t.squares[tone], 1.6 + i * 0.032);
+    b += sq(40 + i * (gs + gg), 78, gs, t.squares[tone], 1.6 + i * 0.032);
   }
-  b += txt(44, 138, "Everything up-to-date ✓", 19, t.squares[3], { weight: 700, delay: 3.55, cls: "chip" });
-  b += txt(1218, 138, `@${config.username}`, 17, t.sub, { anchor: "end", delay: 3.7 });
-  return card(1280, H, theme, b, "$ git push origin main open ~/links Everything up-to-date ✓ @" + config.username);
+  b += txt(40, 128, "Everything up-to-date ✓", 19, t.squares[3], { weight: 700, delay: 3.55, cls: "chip" });
+  b += txt(1224, 128, `@${config.username}`, 17, t.sub, { anchor: "end", delay: 3.7 });
+  return card(1264, H, theme, b, "$ git push origin main open ~/links Everything up-to-date ✓ @" + config.username);
 }
 
 // ---------- gerar tudo ----------
@@ -626,49 +635,33 @@ const CARDS = [
 const PHASES = { header: 0, about: 0.5, stack: 1, stats: 1.5, languages: 1.5, streak: 2,
   "projects-title": 2.5, footer: 3.5 };
 const phaseOf = (name) => PHASES[name] ?? (name.startsWith("project-") ? 2.5 : name.startsWith("link-") ? 3 : 0);
-await mkdir(join(root, "profile/cards-v9"), { recursive: true });
+await mkdir(join(root, "profile/cards-v10"), { recursive: true });
 for (const [name, fn] of CARDS) {
   PHASE = phaseOf(name);
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards-v9/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards-v9/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v10/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v10/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
-const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v9/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v9/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards-v9/${name}-dark.svg" width="${width}">
-</picture>`;
+const pic = (name, alt, width) => `<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards-v10/${name}-dark.svg"><source media="(prefers-color-scheme: light)" srcset="profile/cards-v10/${name}-light.svg"><img alt="${esc(alt)}" src="profile/cards-v10/${name}-dark.svg" width="${width}"></picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
-const readme = `<div align="center">
-
-${pic("header", altOf("header"), "100%")}
-
-${pic("about", altOf("about"), "100%")}
-
-${pic("stack", altOf("stack"), "100%")}
-
-${pic("stats", altOf("stats"), "49%")}
-${pic("languages", altOf("languages"), "49%")}
-
-${pic("streak", altOf("streak"), "100%")}
-
-${pic("projects-title", altOf("projects-title"), "100%")}
-
-<a href="${config.projects[0].url}">${pic("project-1", altOf("project-1"), "49%")}</a>
-<a href="${config.projects[1].url}">${pic("project-2", altOf("project-2"), "49%")}</a>
-
-<a href="${config.projects[2].url}">${pic("project-3", altOf("project-3"), "49%")}</a>
-<a href="${config.projects[3].url}">${pic("project-4", altOf("project-4"), "49%")}</a>
-
-${config.links.map((l) => `<a href="${l.url}">${pic(`link-${l.icon}`, l.label, "23%")}</a>`).join("\n")}
-
-${pic("footer", altOf("footer"), "100%")}
-
-</div>
-`;
+// Fileiras coladas com <br> (sem margens de <p> do GitHub) e imagens da mesma
+// fileira sem espaço entre elas: os gaps vêm do recuo embutido em cada SVG.
+const rows = [
+  pic("header", altOf("header"), "100%"),
+  pic("about", altOf("about"), "100%"),
+  pic("stack", altOf("stack"), "100%"),
+  pic("stats", altOf("stats"), "50%") + pic("languages", altOf("languages"), "50%"),
+  pic("streak", altOf("streak"), "100%"),
+  pic("projects-title", altOf("projects-title"), "100%"),
+  `<a href="${config.projects[0].url}">${pic("project-1", altOf("project-1"), "50%")}</a><a href="${config.projects[1].url}">${pic("project-2", altOf("project-2"), "50%")}</a>`,
+  `<a href="${config.projects[2].url}">${pic("project-3", altOf("project-3"), "50%")}</a><a href="${config.projects[3].url}">${pic("project-4", altOf("project-4"), "50%")}</a>`,
+  config.links.map((l) => `<a href="${l.url}">${pic(`link-${l.icon}`, l.label, "25%")}</a>`).join(""),
+  pic("footer", altOf("footer"), "100%"),
+];
+const readme = `<div align="center">\n${rows.join("<br>\n")}\n</div>\n`;
 await writeFile(join(root, "README.md"), readme);
 console.log("README.md gerado.");
