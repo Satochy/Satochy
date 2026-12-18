@@ -1,5 +1,5 @@
-// Gera os cards SVG (dark + light) em profile/cards-v5/ e o README.md.
-// cards-v5: caminho novo para furar o cache de imagens (camo) do GitHub.
+// Gera os cards SVG (dark + light) em profile/cards-v6/ e o README.md.
+// cards-v6: caminho novo para furar o cache de imagens (camo) do GitHub.
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -33,7 +33,7 @@ const THEMES = {
     chip: "#221114",
   },
 };
-const LOOP = 8; // segundos — ritmo do vídeo: constrói devagar (~3,6s), segura pouco, dissolve
+const LOOP = 20; // segundos — ritmo lento p/ leitura rolando a página: constrói ~6s, segura legível ~10s, dissolve ~3s
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -70,15 +70,17 @@ async function fontCss(text) {
 }
 
 // ---------- motor de animação sincronizado ----------
-// Coreografia estudada quadro a quadro do vídeo do autor (@neev_buildss):
-// tudo nasce de ruído aleatório de quadradinhos que adensa e resolve na
-// forma final ao longo de ~3,6s; pausa curta montado (~2s, com brilho);
-// apaga DISSOLVENDO quadrado a quadrado em ordem aleatória (~1,6s), nunca
-// fade global; respira vazio e recomeça. Loop de 8s.
+// Coreografia do vídeo do autor (@neev_buildss), desacelerada a pedido do
+// dono: SVG em README não detecta rolagem, então o loop é longo (20s) e
+// cada seção nasce defasada (animation-delay negativo) — ao rolar, o
+// visitante encontra seções em estágios diferentes, a maioria montada e
+// legível. Construção gradual 0–6s (ruído adensa e resolve), pausa
+// montado legível 6–16s (só varredura suave nos quadrados), dissolução
+// lenta 16–19s elemento a elemento, respiro vazio até 20s.
 // Cada elemento ganha keyframes próprios (baldes de 0,05s) com tempos
 // absolutos; a saída de cada um é escalonada (o.exit) para dissolver.
 // Estado de repouso (sem animação) = card montado.
-const EXIT0 = 5.6, EXIT1 = 7.2;
+const EXIT0 = 16, EXIT1 = 19;
 const pct = (t) => Math.round((t / LOOP) * 10000) / 100;
 const EASE_OUT = "cubic-bezier(.22,1,.36,1)";
 const EASE_POP = "cubic-bezier(.25,1.45,.4,1)";
@@ -99,7 +101,7 @@ function kfCss(name, frames) {
 function keyframesFor(type, s, d, o = {}) {
   const e = s + d, mid = s + d * 0.62;
   const ex = o.exit ?? EXIT0; // instante em que ESTE elemento dissolve
-  const exit = (style) => [[ex, style.hold, EASE_IN], [Math.min(LOOP - 0.05, ex + 0.45), style.out], [LOOP, style.out]];
+  const exit = (style) => [[ex, style.hold, EASE_IN], [Math.min(LOOP - 0.05, ex + 0.9), style.out], [LOOP, style.out]];
   switch (type) {
     case "pop": return [
       [0, "opacity:0;transform:scale(.25)"], [s, "opacity:0;transform:scale(.25)", EASE_POP],
@@ -115,15 +117,15 @@ function keyframesFor(type, s, d, o = {}) {
         [0, "opacity:0;transform:scale(.15)"], [s, "opacity:0;transform:scale(.15)", EASE_POP],
         [e, "opacity:1;transform:scale(1)"],
         [out, "opacity:1;transform:scale(1)", EASE_IN],
-        [out + 0.4, "opacity:0;transform:scale(.2)"], [LOOP, "opacity:0;transform:scale(.2)"]];
+        [out + 0.7, "opacity:0;transform:scale(.2)"], [LOOP, "opacity:0;transform:scale(.2)"]];
     }
     case "glow": { // acende forte e depois uma onda de brilho varre o nome
       const pu = o.pulse ?? 4.3;
       return [
         [0, "opacity:0;transform:scale(.2)"], [s, "opacity:0;transform:scale(.2)", EASE_POP],
         [mid, "opacity:1;transform:scale(1.38)"], [e, "opacity:1;transform:scale(1)"],
-        [pu, "opacity:1;transform:scale(1)", EASE_OUT], [pu + 0.28, "opacity:1;transform:scale(1.16)"],
-        [pu + 0.62, "opacity:1;transform:scale(1)"],
+        [pu, "opacity:1;transform:scale(1)", EASE_OUT], [pu + 0.45, "opacity:1;transform:scale(1.1)"],
+        [pu + 1.0, "opacity:1;transform:scale(1)"],
         ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.55)" })];
     }
     case "fade": return [
@@ -156,9 +158,9 @@ function keyframesFor(type, s, d, o = {}) {
       const frames = [
         [0, "opacity:0;transform:scale(.25)"], [s, "opacity:0;transform:scale(.25)", EASE_POP],
         [mid, "opacity:1;transform:scale(1.45)"], [e, "opacity:1;transform:scale(1)"]];
-      for (const pu of [4.3, 5.0]) {
+      for (const pu of [9, 12.5]) {
         frames.push([pu, "opacity:1;transform:scale(1)", EASE_OUT],
-          [pu + 0.3, "opacity:1;transform:scale(1.3)"], [pu + 0.65, "opacity:1;transform:scale(1)"]);
+          [pu + 0.45, "opacity:1;transform:scale(1.22)"], [pu + 1.0, "opacity:1;transform:scale(1)"]);
       }
       return [...frames, ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.55)" })];
     }
@@ -176,9 +178,9 @@ function keyframesFor(type, s, d, o = {}) {
       const frames = [
         [0, "opacity:0;transform:translateX(0)"], [s, "opacity:1;transform:translateX(0)", "steps(22,end)"],
         [e, `opacity:1;transform:translateX(${dist}px)`]];
-      for (let t = e + 0.35; t < EXIT0 - 0.3; t += 0.7) {
+      for (let t = e + 0.6; t < EXIT0 - 0.6; t += 1.2) {
         frames.push([t, `opacity:0;transform:translateX(${dist}px)`],
-          [t + 0.35, `opacity:1;transform:translateX(${dist}px)`]);
+          [t + 0.6, `opacity:1;transform:translateX(${dist}px)`]);
       }
       return [...frames, [EXIT0, `opacity:1;transform:translateX(${dist}px)`, EASE_IN],
         [EXIT1, `opacity:0;transform:translateX(${dist}px)`], [LOOP, "opacity:0;transform:translateX(0)"]];
@@ -189,17 +191,19 @@ function keyframesFor(type, s, d, o = {}) {
 
 const DUR = { pop: 0.55, popSoft: 0.6, glow: 0.6, noise: 0.5, fade: 0.7, fadeL: 0.7, chip: 0.6, flip: 0.75, drop: 0.65, draw: 2, pulse: 0.6, ghost: 0.45, typeCover: 1.2, cursor: 1.2 };
 let animRegistry = new Map();
+const BUILD = 1.5; // construção 1,5× mais lenta que a versão de 8s (0–4s → 0–6s)
 function animClass(type, start, dur, opts = {}) {
-  const s = Math.round(start / 0.05) * 0.05;
-  const d = Math.round((dur ?? DUR[type]) / 0.05) * 0.05;
+  const s = Math.round((start * BUILD) / 0.05) * 0.05;
+  const d = Math.round(((dur ?? DUR[type]) * BUILD) / 0.05) * 0.05;
   const o = { ...opts };
-  if (o.pulse != null) o.pulse = Math.round(o.pulse / 0.1) * 0.1;
+  // brilho/varredura só durante a pausa legível (6–16s), suave e ocasional
+  if (o.pulse != null) o.pulse = Math.round((8 + (o.pulse - 4.15) * 1.5) / 0.1) * 0.1;
   if (o.dist != null) o.dist = Math.round(o.dist / 10) * 10;
-  if (o.out != null) o.out = Math.round(o.out / 0.05) * 0.05;
-  // dissolução: cada elemento apaga num instante próprio entre 5,6s e 6,7s,
-  // ordem pseudo-aleatória determinística (como no vídeo: espalha e some)
+  if (o.out != null) o.out = Math.round((o.out * BUILD) / 0.05) * 0.05;
+  // dissolução lenta: cada elemento apaga num instante próprio entre 16s e
+  // 17,9s (+0,9s de saída), ordem pseudo-aleatória determinística
   if (o.exit == null && !["ghost", "typeCover", "cursor", "noise"].includes(type)) {
-    o.exit = Math.round((EXIT0 + rand(`exit|${type}|${s.toFixed(2)}|${d.toFixed(2)}`) * 1.1) / 0.05) * 0.05;
+    o.exit = Math.round((EXIT0 + rand(`exit|${type}|${s.toFixed(2)}|${d.toFixed(2)}`) * 1.9) / 0.05) * 0.05;
   }
   const key = `${type}|${s.toFixed(2)}|${d.toFixed(2)}|${o.pulse ?? ""}|${o.dist ?? ""}|${o.exit ?? ""}|${o.out ?? ""}`;
   if (!animRegistry.has(key)) {
@@ -208,24 +212,26 @@ function animClass(type, start, dur, opts = {}) {
   }
   return animRegistry.get(key).name;
 }
+let PHASE = 0; // defasagem da seção no ciclo (s), via animation-delay negativo
 function animCss() {
+  const delay = PHASE ? `;animation-delay:-${PHASE}s` : "";
   const rules = [...animRegistry.values()].map(({ name, css }) =>
-    `.${name}{animation:${name} ${LOOP}s linear infinite}${css}`).join("\n");
+    `.${name}{animation:${name} ${LOOP}s linear infinite${delay}}${css}`).join("\n");
   animRegistry = new Map();
   return rules;
 }
 
-const BASE_CSS = `
+const baseCss = () => `
 text{font-family:'JBM',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .tf{transform-box:fill-box;transform-origin:center}
 .tr{transform-box:fill-box;transform-origin:right center}
-.sweep{opacity:0;animation:sweep ${LOOP}s linear infinite}
-@keyframes sweep{0%,47%{transform:translateX(-280px);opacity:0}51%{opacity:.5}60%{transform:translateX(780px);opacity:0}63%{transform:translateX(-280px);opacity:0}66%{opacity:.28}69%{transform:translateX(780px);opacity:0}100%{transform:translateX(780px);opacity:0}}
+.sweep{opacity:0;animation:sweep ${LOOP}s linear infinite${PHASE ? `;animation-delay:-${PHASE}s` : ""}}
+@keyframes sweep{0%,38%{transform:translateX(-280px);opacity:0}40%{opacity:.32}47%{transform:translateX(780px);opacity:0}62%{transform:translateX(-280px);opacity:0}64%{opacity:.2}69%{transform:translateX(780px);opacity:0}100%{transform:translateX(780px);opacity:0}}
 /* Sem bloqueio de prefers-reduced-motion: no Android, 'Remover animações' congela o README inteiro; a animação é o ponto do perfil (decisão do dono). */`;
 
 async function card(w, h, theme, body, plainText) {
   const t = THEMES[theme];
-  const css = (await fontCss(plainText)) + BASE_CSS + "\n" + animCss();
+  const css = (await fontCss(plainText)) + baseCss() + "\n" + animCss();
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">
 <style>${css}</style>
 <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="24" fill="${t.bg}" stroke="${t.border}" stroke-width="2"/>
@@ -234,7 +240,7 @@ ${body}
 }
 
 // saída dissolvendo: instante próprio por posição (ordem aleatória, como no vídeo)
-const dissolveAt = (seed) => Math.round((EXIT0 + rand(`dissolve|${seed}`) * 1.1) / 0.1) * 0.1;
+const dissolveAt = (seed) => Math.round((EXIT0 + rand(`dissolve|${seed}`) * 1.9) / 0.1) * 0.1;
 const sq = (x, y, size, fill, delay, cls = "pop", extra = "", dur, opts = {}) =>
   `<rect class="tf ${animClass(cls, delay, dur, { exit: dissolveAt(`${r2(x)},${r2(y)}`), ...opts })}" x="${r2(x)}" y="${r2(y)}" width="${size}" height="${size}" rx="${r2(size * 0.24)}" fill="${fill}" ${extra}/>`;
 const txt = (x, y, s, size, fill, { weight = 400, anchor = "start", delay = 0, cls = "fade", ls = "", dur, opacity } = {}) =>
@@ -594,19 +600,25 @@ const CARDS = [
   ["footer", footerCard, "git push origin main — Everything up-to-date"],
 ];
 
-await mkdir(join(root, "profile/cards-v5"), { recursive: true });
+// defasagem por seção, em ordem de leitura: ao abrir/rolar a página, cada
+// seção está num estágio diferente do ciclo de 20s (maioria montada/legível)
+const PHASES = { header: 0, about: 2, stack: 4, stats: 6, languages: 6, streak: 8,
+  "projects-title": 10, footer: 14 };
+const phaseOf = (name) => PHASES[name] ?? (name.startsWith("project-") ? 10 : name.startsWith("link-") ? 12 : 0);
+await mkdir(join(root, "profile/cards-v6"), { recursive: true });
 for (const [name, fn] of CARDS) {
+  PHASE = phaseOf(name);
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards-v5/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards-v5/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v6/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v6/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v5/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v5/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards-v5/${name}-dark.svg" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v6/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v6/${name}-light.svg">
+  <img alt="${esc(alt)}" src="profile/cards-v6/${name}-dark.svg" width="${width}">
 </picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
