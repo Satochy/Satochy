@@ -263,8 +263,31 @@ const label = (t, x, y, s, delay = 0.1, command = "") =>
 // ---------- foto 56×56 ----------
 const PHOTO_N = 56;
 async function photoGrid() {
-  await ensureFile(join(root, "profile/avatar.jpg"), `https://avatars.githubusercontent.com/u/62358848?v=4&s=800`);
-  const { data } = await sharp(join(root, "profile/avatar.jpg"))
+  const localAvatar = join(root, "profile/avatar.jpg");
+  let source;
+  if (existsSync(localAvatar)) {
+    // Arquivo local já está recortado no enquadramento aprovado.
+    source = sharp(localAvatar);
+  } else {
+    // Fallback do CI/workflow: a foto da conta é a mesma foto corporativa,
+    // mas com enquadramento maior. Pedimos o maior tamanho (o GitHub entrega
+    // no máximo o original de 460×460) e aplicamos o recorte focado no rosto
+    // equivalente ao avatar.jpg local (correlação 0,997 no alinhamento).
+    // Não gravamos o download como avatar.jpg: ele é a foto inteira, não o
+    // recorte, e contaminaria renders locais seguintes.
+    const res = await fetch("https://avatars.githubusercontent.com/u/62358848?v=4&s=1024");
+    if (!res.ok) throw new Error(`download do avatar falhou (${res.status})`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    const meta = await sharp(buf).metadata();
+    const side = Math.min(meta.width, meta.height);
+    source = sharp(buf).extract({
+      left: Math.round(side * 0.226),
+      top: Math.round(side * 0.009),
+      width: Math.round(side * 0.739),
+      height: Math.round(side * 0.739),
+    });
+  }
+  const { data } = await source
     .resize(PHOTO_N, PHOTO_N, { fit: "cover", position: "top" })
     .removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = [];
