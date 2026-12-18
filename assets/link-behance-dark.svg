@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="115" height="44" viewBox="0 0 115 44" role="img"><style>
+.sq{transform-box:fill-box;transform-origin:center;animation:build 14s ease-in-out infinite}
+@keyframes build{0%{transform:scale(0);opacity:0}12%{transform:scale(1.25);opacity:1}18%{transform:scale(1);opacity:1}82%{transform:scale(1);opacity:1}92%,100%{transform:scale(0);opacity:0}}
+.fade{opacity:0;animation:fade 14s ease-in-out infinite}
+@keyframes fade{0%,8%{opacity:0}20%,82%{opacity:1}92%,100%{opacity:0}}
+.flip{transform-box:fill-box;transform-origin:center;animation:flip 14s ease-in-out infinite}
+@keyframes flip{0%{transform:scaleY(0);opacity:0}14%{transform:scaleY(1.15);opacity:1}20%{transform:scaleY(1);opacity:1}82%{transform:scaleY(1);opacity:1}92%,100%{transform:scaleY(0);opacity:0}}
+text{font-family:'Segoe UI',Helvetica,Arial,sans-serif}
+.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
+</style><rect width="115" height="44" rx="12" fill="#0d1117" stroke="#30363d"/><rect x="1" y="1" width="113" height="42" rx="9" fill="#161b22" stroke="#30363d"/><rect class="sq" x="14.0" y="14.0" width="16" height="16" rx="3.5" fill="#39d353" style="animation-delay:0.10s"/><text class="fade" x="40" y="28" font-size="15" font-weight="600" fill="#e6edf3">Behance</text></svg>
