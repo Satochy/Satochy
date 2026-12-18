@@ -1,0 +1,197 @@
+{
+  "username": "Satochy",
+  "name": "SATOCHY",
+  "fullName": "Satochy Tanabe",
+  "bio": "Onde o Design encontra a Lógica. 🎨⚡",
+  "role": "Desenvolvimento web Full Stack e UI/UX",
+  "location": "Itapetininga SP, Brasil",
+  "blog": "linktr.ee/satochytanabe",
+  "twitter": "SatochyT",
+  "about": [
+    {
+      "message": "feat: foco em Full Stack e UI/UX",
+      "date": "hoje",
+      "head": true
+    },
+    {
+      "message": "feat: unir olhar analítico e lógica em interfaces intuitivas",
+      "date": "esta semana"
+    },
+    {
+      "message": "feat: interfaces além do visual, tecnicamente eficientes",
+      "date": "mês passado"
+    },
+    {
+      "message": "init: do Design Gráfico para Dev",
+      "date": "2020"
+    }
+  ],
+  "objective": "objetivo: oportunidade na área de desenvolvimento",
+  "stack": [
+    "TypeScript",
+    "JavaScript",
+    "React",
+    "Node.js",
+    "Next.js",
+    "Tailwind CSS",
+    "Python",
+    "C",
+    "C++",
+    "MySQL",
+    "Prisma"
+  ],
+  "statsFallback": [
+    {
+      "label": "Contribuições",
+      "sub": "último ano",
+      "value": 8
+    },
+    {
+      "label": "Repos",
+      "sub": "públicos",
+      "value": 20
+    },
+    {
+      "label": "Seguidores",
+      "sub": "",
+      "value": 10
+    },
+    {
+      "label": "Seguindo",
+      "sub": "",
+      "value": 12
+    },
+    {
+      "label": "PRs + Issues",
+      "sub": "autor",
+      "value": 0
+    }
+  ],
+  "languagesFallback": [
+    {
+      "name": "JavaScript",
+      "count": 4
+    },
+    {
+      "name": "Python",
+      "count": 4
+    },
+    {
+      "name": "HTML",
+      "count": 3
+    },
+    {
+      "name": "TypeScript",
+      "count": 3
+    },
+    {
+      "name": "CSS",
+      "count": 2
+    },
+    {
+      "name": "C++",
+      "count": 1
+    }
+  ],
+  "contributionsFallback": {
+    "start": "2025-12-14",
+    "end": "2026-12-18",
+    "total": 8,
+    "active": [
+      [
+        "2026-01-15",
+        1,
+        2
+      ],
+      [
+        "2026-07-30",
+        1,
+        2
+      ],
+      [
+        "2026-09-22",
+        1,
+        2
+      ],
+      [
+        "2026-09-28",
+        1,
+        2
+      ],
+      [
+        "2026-11-07",
+        1,
+        2
+      ],
+      [
+        "2026-12-18",
+        3,
+        4
+      ]
+    ]
+  },
+  "projects": [
+    {
+      "name": "Lumen_3D",
+      "description": "Plataforma web modular da Lúmen 3D. Landing, marketplace, cotações e painel administrativo.",
+      "language": "TypeScript",
+      "tags": [
+        "Next.js",
+        "Supabase",
+        "Mercado Pago"
+      ],
+      "url": "https://github.com/Satochy/Lumen_3D"
+    },
+    {
+      "name": "Arvore_Binaria",
+      "description": "Árvore AVL em C++ com visualização gráfica via DOT/Graphviz.",
+      "language": "C++",
+      "tags": [
+        "Estrutura de dados",
+        "Graphviz"
+      ],
+      "url": "https://github.com/Satochy/Arvore_Binaria"
+    },
+    {
+      "name": "Atrelator",
+      "description": "Gestão de projetos ágil inspirada no Trello.",
+      "language": "TypeScript",
+      "tags": [
+        "Kanban",
+        "Ágil"
+      ],
+      "url": "https://github.com/Satochy/Atrelator"
+    },
+    {
+      "name": "OmniShop",
+      "description": "Projeto em TypeScript.",
+      "language": "TypeScript",
+      "tags": [
+        "TypeScript"
+      ],
+      "url": "https://github.com/Satochy/OmniShop"
+    }
+  ],
+  "links": [
+    {
+      "label": "Instagram",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/satochy_t/"
+    },
+    {
+      "label": "GitHub",
+      "icon": "github",
+      "url": "https://github.com/Satochy"
+    },
+    {
+      "label": "LinkedIn",
+      "icon": "linkedin",
+      "url": "https://www.linkedin.com/in/satochy-tanabe-6b7275220/"
+    },
+    {
+      "label": "E-mail",
+      "icon": "gmail",
+      "url": "mailto:ssatochytanabe@gmail.com"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+// Busca números reais do GitHub via GraphQL e grava em profile/data/data.json.
+// Sem GITHUB_TOKEN: avisa e sai sem erro (o render usa o fallback do config.json).
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const config = JSON.parse(await readFile(join(root, "profile/config.json"), "utf8"));
+const token = process.env.GITHUB_TOKEN;
+
+if (!token) {
+  console.warn("[fetch] GITHUB_TOKEN ausente — mantendo dados de fallback do config.json.");
+  process.exit(0);
+}
+
+const query = `
+query($login: String!) {
+  user(login: $login) {
+    followers { totalCount }
+    following { totalCount }
+    repositories(ownerAffiliations: OWNER, privacy: PUBLIC, first: 100) {
+      totalCount
+      nodes {
+        stargazerCount
+        languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
+          edges { size node { name } }
+        }
+      }
+    }
+    pullRequests { totalCount }
+    issues { totalCount }
+    contributionsCollection {
+      totalCommitContributions
+      contributionCalendar {
+        totalContributions
+        weeks { contributionDays { date contributionCount contributionLevel } }
+      }
+    }
+  }
+}`;
+
+const res = await fetch("https://api.github.com/graphql", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ query, variables: { login: config.username } }),
+});
+if (!res.ok) {
+  console.warn(`[fetch] GraphQL respondeu ${res.status} — mantendo fallback.`);
+  process.exit(0);
+}
+const json = await res.json();
+const user = json?.data?.user;
+if (!user) {
+  console.warn("[fetch] Resposta inesperada da GraphQL — mantendo fallback.");
+  process.exit(0);
+}
+
+const levels = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
+const days = user.contributionsCollection.contributionCalendar.weeks
+  .flatMap((w) => w.contributionDays)
+  .map((d) => [d.date, d.contributionCount, levels[d.contributionLevel] ?? 0])
+  .sort((a, b) => a[0].localeCompare(b[0]));
+
+const langBytes = new Map();
+let stars = 0;
+for (const repo of user.repositories.nodes) {
+  stars += repo.stargazerCount;
+  for (const edge of repo.languages.edges) {
+    langBytes.set(edge.node.name, (langBytes.get(edge.node.name) ?? 0) + edge.size);
+  }
+}
+
+const data = {
+  fetchedAt: new Date().toISOString(),
+  stats: [
+    { label: "Commits", sub: "último ano", value: user.contributionsCollection.totalCommitContributions },
+    { label: "Repos", sub: "públicos", value: user.repositories.totalCount },
+    { label: "Seguidores", sub: "", value: user.followers.totalCount },
+    { label: "Stars", sub: "recebidas", value: stars },
+    { label: "PRs + Issues", sub: "autor", value: user.pullRequests.totalCount + user.issues.totalCount },
+  ],
+  languages: [...langBytes.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count),
+  contributions: {
+    start: days[0][0],
+    end: days[days.length - 1][0],
+    total: user.contributionsCollection.contributionCalendar.totalContributions,
+    active: days.filter((d) => d[1] > 0),
+  },
+};
+
+await mkdir(join(root, "profile/data"), { recursive: true });
+await writeFile(join(root, "profile/data/data.json"), JSON.stringify(data, null, 2));
+console.log("[fetch] profile/data/data.json atualizado.");

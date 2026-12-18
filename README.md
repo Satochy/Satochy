@@ -1,48 +1,93 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/header-light.svg"><img alt="Satochy — Onde o Design encontra a Lógica. Welcome to my profile!" src="assets/header-dark.svg" width="860"></picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/header-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/header-light.svg">
+  <img alt="Satochy — Desenvolvimento web Full Stack e UI/UX, Itapetininga SP" src="profile/cards/header-dark.svg" width="100%">
+</picture>
 
-<a href="https://www.facebook.com/satochy.tanabe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-facebook-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-facebook-light.svg"><img alt="Facebook" src="assets/link-facebook-dark.svg" width="124"></picture></a>
-<a href="https://www.instagram.com/satochy_t/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-instagram-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-instagram-light.svg"><img alt="Instagram" src="assets/link-instagram-dark.svg" width="133"></picture></a>
-<a href="https://www.linkedin.com/in/satochy-tanabe-6b7275220/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-linkedin-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-linkedin-light.svg"><img alt="LinkedIn" src="assets/link-linkedin-dark.svg" width="124"></picture></a>
-<a href="https://twitter.com/SatochyT"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-twitter-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-twitter-light.svg"><img alt="Twitter" src="assets/link-twitter-dark.svg" width="115"></picture></a>
-<a href="mailto:ssatochytanabe@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-gmail-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-gmail-light.svg"><img alt="Gmail" src="assets/link-gmail-dark.svg" width="97"></picture></a>
-<a href="https://www.behance.net/matheussatochytanabe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-behance-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-behance-light.svg"><img alt="Behance" src="assets/link-behance-dark.svg" width="115"></picture></a>
-<a href="https://stackoverflow.com/users/20823429/satochy"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-stack-overflow-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/link-stack-overflow-light.svg"><img alt="Stack Overflow" src="assets/link-stack-overflow-dark.svg" width="178"></picture></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/about-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/about-light.svg">
+  <img alt="Sobre mim: do Design Gráfico para Dev, foco em Full Stack e UI/UX" src="profile/cards/about-dark.svg" width="100%">
+</picture>
 
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stack-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stack-light.svg">
+  <img alt="Stack: TypeScript, JavaScript, React, Node.js, Next.js, Tailwind CSS, Python, C, C++, MySQL, Prisma" src="profile/cards/stack-dark.svg" width="100%">
+</picture>
 
-## 👩🏻‍💻 Sobre mim:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.svg">
+  <img alt="GitHub Stats" src="profile/cards/stats-dark.svg" width="49%">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.svg">
+  <img alt="Linguagens mais usadas" src="profile/cards/languages-dark.svg" width="49%">
+</picture>
 
-<div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/about-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/about-light.svg"><img alt="Sobre mim: vindo do Design Gráfico, em transição para ser um Dev; foco em Desenvolvimento web Full Stack e UI/UX; objetivo: oportunidade na área de desenvolvimento" src="assets/about-dark.svg" width="860"></picture>
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.svg">
+  <img alt="Contribuições e sequência no último ano" src="profile/cards/streak-dark.svg" width="100%">
+</picture>
 
-<i>Vindo do Design Gráfico, estou em transição para ser um Dev, busco unir o olhar analítico com a lógica para criar interfaces que vão além do visual, sendo tecnicamente eficientes e intuitivas.</i><br>
-<i>🖥 **Foco:** Desenvolvimento web Full Stack e UI/UX. </i><br>
-<i>📈 **Objetivo:** oportunidade na área de desenvolvimento. </i>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/projects-title-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/projects-title-light.svg">
+  <img alt="Projetos" src="profile/cards/projects-title-dark.svg" width="100%">
+</picture>
 
-#### My Stack:
-<div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/stack-light.svg"><img alt="Stack: TypeScript, JavaScript, React, Node.js, Next.js, Tailwind CSS, Python, C, C++, MySQL, Prisma" src="assets/stack-dark.svg" width="860"></picture>
-</div>
+<a href="https://github.com/Satochy/Lumen_3D"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-1-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-1-light.svg">
+  <img alt="Lumen_3D — Plataforma web modular da Lúmen 3D. Landing, marketplace, cotações e painel administrativo." src="profile/cards/project-1-dark.svg" width="49%">
+</picture></a>
+<a href="https://github.com/Satochy/Arvore_Binaria"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-2-light.svg">
+  <img alt="Arvore_Binaria — Árvore AVL em C++ com visualização gráfica via DOT/Graphviz." src="profile/cards/project-2-dark.svg" width="49%">
+</picture></a>
 
-## 📊 GitHub Status:
+<a href="https://github.com/Satochy/Atrelator"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-3-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-3-light.svg">
+  <img alt="Atrelator — Gestão de projetos ágil inspirada no Trello." src="profile/cards/project-3-dark.svg" width="49%">
+</picture></a>
+<a href="https://github.com/Satochy/OmniShop"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-4-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-4-light.svg">
+  <img alt="OmniShop — Projeto em TypeScript." src="profile/cards/project-4-dark.svg" width="49%">
+</picture></a>
 
-<div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/stats-light.svg"><img alt="GitHub Status em quadradinhos" src="assets/stats-dark.svg" width="860"></picture>
+<a href="https://www.instagram.com/satochy_t/"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-instagram-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-instagram-light.svg">
+  <img alt="Instagram" src="profile/cards/link-instagram-dark.svg" width="23%">
+</picture></a>
+<a href="https://github.com/Satochy"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-github-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-github-light.svg">
+  <img alt="GitHub" src="profile/cards/link-github-dark.svg" width="23%">
+</picture></a>
+<a href="https://www.linkedin.com/in/satochy-tanabe-6b7275220/"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-linkedin-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-linkedin-light.svg">
+  <img alt="LinkedIn" src="profile/cards/link-linkedin-dark.svg" width="23%">
+</picture></a>
+<a href="mailto:ssatochytanabe@gmail.com"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-gmail-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-gmail-light.svg">
+  <img alt="E-mail" src="profile/cards/link-gmail-dark.svg" width="23%">
+</picture></a>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/languages-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/languages-light.svg"><img alt="Linguagens mais usadas, 100 quadradinhos" src="assets/languages-dark.svg" width="860"></picture>
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/footer-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/footer-light.svg">
+  <img alt="git push origin main — Everything up-to-date" src="profile/cards/footer-dark.svg" width="100%">
+</picture>
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Satochy/Satochy/output/github-contribution-grid-snake-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Satochy/Satochy/output/github-contribution-grid-snake-dark.svg">
-    <img alt="github contribution grid snake animation" src="https://raw.githubusercontent.com/Satochy/Satochy/output/github-contribution-grid-snake-dark.svg">
-  </picture>
-</div>
-
-<div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/footer-light.svg"><img alt="git push origin main — Everything up-to-date" src="assets/footer-dark.svg" width="860"></picture>
 </div>
