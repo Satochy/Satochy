@@ -1,4 +1,5 @@
-// Gera os cards SVG (dark + light) em profile/cards/ e o README.md.
+// Gera os cards SVG (dark + light) em profile/cards-v3/ e o README.md.
+// cards-v3: caminho novo para furar o cache de imagens (camo) do GitHub.
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -223,13 +224,29 @@ const grp = (cls, delay, inner, dur, opts) =>
 const label = (t, x, y, s, delay = 0.1) =>
   sq(x, y - 13, 14, t.squares[3], delay) + txt(x + 24, y, s.toUpperCase(), 17, t.sub, { weight: 700, delay: delay + 0.08, cls: "fadeL", ls: "3" });
 
-// ---------- foto 40×40 ----------
+// ---------- foto 56×56 ----------
+const PHOTO_N = 56;
 async function photoGrid() {
   await ensureFile(join(root, "profile/avatar.jpg"), `https://avatars.githubusercontent.com/u/62358848?v=4&s=800`);
   const { data } = await sharp(join(root, "profile/avatar.jpg"))
-    .resize(40, 40, { fit: "cover", position: "top" })
-    .grayscale().raw().toBuffer({ resolveWithObject: true });
-  return [...data].map((v) => v / 255); // luminância 0..1
+    .resize(PHOTO_N, PHOTO_N, { fit: "cover", position: "top" })
+    .removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px = [];
+  for (let i = 0; i < data.length; i += 3) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    px.push({ lum, sat: mx === 0 ? 0 : (mx - mn) / mx });
+  }
+  return px;
+}
+// fundo neutro claro (cinza da foto) vira quadrado vazio nos dois temas.
+// dark: luminância vira brilho (pele acende, cabelo fica escuro mas visível);
+// light: luminância invertida (cabelo/terno escuros, pele clara).
+function photoTone(theme, { lum, sat }) {
+  if (sat < 0.12 && lum > 0.45) return 0;
+  const v = theme === "dark" ? Math.pow(lum, 0.55) : Math.pow(1 - lum, 1.1);
+  return Math.max(1, Math.min(6, Math.floor(v * 7)));
 }
 const PHOTO = await photoGrid();
 
@@ -263,15 +280,13 @@ const LANG_COLORS = {
 function headerCard(theme) {
   const t = THEMES[theme];
   let b = "";
-  // foto: grade 40×40, 7 tons de vermelho; fundo liso = quadrados vazios; tons invertidos entre temas
-  const ps = 7, pg = 1.7, pitch = ps + pg, px = 44, py = 40;
-  for (let row = 0; row < 40; row++) for (let col = 0; col < 40; col++) {
-    const lum = PHOTO[row * 40 + col];
-    const v = 1 - lum; // fundo liso vira quadrado vazio nos dois temas; paleta inverte
-    const tone = Math.min(6, Math.floor(Math.pow(v, 1.25) * 7));
+  // foto: grade 56×56, 7 tons de vermelho, mesmo espaço (348px) do modelo
+  const pitch = 348 / PHOTO_N, ps = 5, px = 44, py = 40;
+  for (let row = 0; row < PHOTO_N; row++) for (let col = 0; col < PHOTO_N; col++) {
+    const tone = photoTone(theme, PHOTO[row * PHOTO_N + col]);
     // onda a partir do centro do rosto: a foto "revela" em ripple
-    const dist = Math.hypot(col - 19.5, row - 19.5);
-    const delay = 0.15 + dist * 0.042 + rand(`p${col}-${row}`) * 0.05;
+    const dist = Math.hypot(col - (PHOTO_N - 1) / 2, row - (PHOTO_N - 1) / 2);
+    const delay = 0.15 + dist * 0.03 + rand(`p${col}-${row}`) * 0.05;
     b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
@@ -553,19 +568,19 @@ const CARDS = [
   ["footer", footerCard, "git push origin main — Everything up-to-date"],
 ];
 
-await mkdir(join(root, "profile/cards"), { recursive: true });
+await mkdir(join(root, "profile/cards-v3"), { recursive: true });
 for (const [name, fn] of CARDS) {
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v3/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v3/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards/${name}-dark.svg" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v3/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v3/${name}-light.svg">
+  <img alt="${esc(alt)}" src="profile/cards-v3/${name}-dark.svg" width="${width}">
 </picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
