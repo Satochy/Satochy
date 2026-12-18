@@ -1,5 +1,5 @@
-// Gera os cards SVG (dark + light) em profile/cards-v3/ e o README.md.
-// cards-v3: caminho novo para furar o cache de imagens (camo) do GitHub.
+// Gera os cards SVG (dark + light) em profile/cards-v4/ e o README.md.
+// cards-v4: caminho novo para furar o cache de imagens (camo) do GitHub.
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -203,7 +203,7 @@ text{font-family:'JBM',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .tr{transform-box:fill-box;transform-origin:right center}
 .sweep{opacity:0;animation:sweep ${LOOP}s linear infinite}
 @keyframes sweep{0%,19%{transform:translateX(-280px);opacity:0}23%{opacity:.5}32%{transform:translateX(780px);opacity:0}57%{transform:translateX(-280px);opacity:0}61%{opacity:.28}70%{transform:translateX(780px);opacity:0}100%{transform:translateX(780px);opacity:0}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
+/* Sem bloqueio de prefers-reduced-motion: no Android, 'Remover animações' congela o README inteiro; a animação é o ponto do perfil (decisão do dono). */`;
 
 async function card(w, h, theme, body, plainText) {
   const t = THEMES[theme];
@@ -568,19 +568,19 @@ const CARDS = [
   ["footer", footerCard, "git push origin main — Everything up-to-date"],
 ];
 
-await mkdir(join(root, "profile/cards-v3"), { recursive: true });
+await mkdir(join(root, "profile/cards-v4"), { recursive: true });
 for (const [name, fn] of CARDS) {
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards-v3/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards-v3/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v4/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v4/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v3/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v3/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards-v3/${name}-dark.svg" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v4/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v4/${name}-light.svg">
+  <img alt="${esc(alt)}" src="profile/cards-v4/${name}-dark.svg" width="${width}">
 </picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
