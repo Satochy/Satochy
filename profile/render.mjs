@@ -1,5 +1,5 @@
-// Gera os cards SVG (dark + light) em profile/cards-v7/ e o README.md.
-// cards-v7: caminho novo para furar o cache de imagens (camo) do GitHub.
+// Gera os cards SVG (dark + light) em profile/cards-v8/ e o README.md.
+// cards-v8: caminho novo para furar o cache de imagens (camo) do GitHub.
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -13,7 +13,7 @@ import * as icons from "simple-icons";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const config = JSON.parse(await readFile(join(root, "profile/config.json"), "utf8"));
-const dataPath = join(root, "profile/data/data.json");
+const dataPath = join(root, "profile/data/github.json");
 const fetched = existsSync(dataPath) ? JSON.parse(await readFile(dataPath, "utf8")) : null;
 const stats = fetched?.stats ?? config.statsFallback;
 const languages = fetched?.languages ?? config.languagesFallback;
@@ -315,7 +315,7 @@ function headerCard(theme) {
   const t = THEMES[theme];
   let b = "";
   // foto: grade 56×56, 7 tons de vermelho, mesmo espaço (348px) do modelo
-  const pitch = 348 / PHOTO_N, ps = 5, px = 44, py = 40;
+  const pitch = 348 / PHOTO_N, ps = 5, px = 44, py = 36;
   for (let row = 0; row < PHOTO_N; row++) for (let col = 0; col < PHOTO_N; col++) {
     const tone = photoTone(theme, PHOTO[row * PHOTO_N + col]);
     // como no vídeo: a foto nasce de pontinhos esparsos que adensam em
@@ -325,7 +325,7 @@ function headerCard(theme) {
     b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
-  const name = config.name, ns = 16.4, ng = 2.6, np = ns + ng, nx = 438, ny = 52;
+  const name = config.name, ns = 16.4, ng = 2.6, np = ns + ng, nx = 438, ny = 64;
   const cols = name.length * 6 - 1;
   b += `<defs><linearGradient id="sweepG" x1="0" x2="1"><stop offset="0" stop-color="${t.squares[4]}" stop-opacity="0"/><stop offset=".5" stop-color="${t.squares[4]}" stop-opacity=".8"/><stop offset="1" stop-color="${t.squares[4]}" stop-opacity="0"/></linearGradient>
 <clipPath id="nameClip"><rect x="${nx}" y="${ny - 6}" width="${cols * np}" height="${7 * np + 12}"/></clipPath></defs>`;
@@ -350,11 +350,11 @@ function headerCard(theme) {
   }
   b += `<g clip-path="url(#nameClip)"><rect class="sweep" x="${nx}" y="${ny - 6}" width="220" height="${7 * np + 12}" fill="url(#sweepG)"/></g>`;
   const tx = nx + 2;
-  b += txt(tx, 248, config.role, 24, t.text, { weight: 700, delay: 3.35 });
-  b += sq(tx, 278, 13, t.squares[3], 3.6);
-  b += txt(tx + 23, 290, config.location, 19, t.sub, { delay: 3.65, cls: "fadeL" });
+  b += txt(tx, 264, config.role, 24, t.text, { weight: 700, delay: 3.35 });
+  b += sq(tx, 296, 13, t.squares[3], 3.6);
+  b += txt(tx + 23, 308, config.location, 19, t.sub, { delay: 3.65, cls: "fadeL" });
   const plain = config.role + config.location;
-  return card(1280, 396, theme, b, plain);
+  return card(1280, 420, theme, b, plain);
 }
 
 // ---------- 2) About: git log ----------
@@ -400,7 +400,7 @@ function stackCard(theme) {
     const iconSvg = icon
       ? iconPath(icon, x + bw / 2 - 21, y + 8, 42, ["000000", "2D3748"].includes(icon.hex) ? t.text : `#${icon.hex}`)
       : customIcon(name, x + bw / 2 - 21, y + 8, 42, t);
-    b += grp("flip", d, `${iconSvg}${txt(x + bw / 2, y + 82, name, name.length > 10 ? 15 : 17, t.text, { weight: 700, anchor: "middle", cls: null })}`);
+    b += grp("flip", d, `<rect x="${r2(x)}" y="${r2(y)}" width="${bw}" height="${bh}" rx="16" fill="${t.chip}" stroke="${t.border}" stroke-width="1.5"/>${iconSvg}${txt(x + bw / 2, y + 82, name, name.length > 10 ? 15 : 17, t.text, { weight: 700, anchor: "middle", cls: null })}`);
   });
   return card(1280, h, theme, b, "stack ls ~/stack | wc -l " + config.stack.length + " " + config.stack.join(""));
 }
@@ -626,20 +626,20 @@ const CARDS = [
 const PHASES = { header: 0, about: 0.5, stack: 1, stats: 1.5, languages: 1.5, streak: 2,
   "projects-title": 2.5, footer: 3.5 };
 const phaseOf = (name) => PHASES[name] ?? (name.startsWith("project-") ? 2.5 : name.startsWith("link-") ? 3 : 0);
-await mkdir(join(root, "profile/cards-v7"), { recursive: true });
+await mkdir(join(root, "profile/cards-v8"), { recursive: true });
 for (const [name, fn] of CARDS) {
   PHASE = phaseOf(name);
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards-v7/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards-v7/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v8/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v8/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v7/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v7/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards-v7/${name}-dark.svg" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v8/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v8/${name}-light.svg">
+  <img alt="${esc(alt)}" src="profile/cards-v8/${name}-dark.svg" width="${width}">
 </picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
@@ -651,20 +651,20 @@ ${pic("about", altOf("about"), "100%")}
 
 ${pic("stack", altOf("stack"), "100%")}
 
-${pic("stats", altOf("stats"), "49.2%")}
-${pic("languages", altOf("languages"), "49.2%")}
+${pic("stats", altOf("stats"), "49%")}
+${pic("languages", altOf("languages"), "49%")}
 
 ${pic("streak", altOf("streak"), "100%")}
 
 ${pic("projects-title", altOf("projects-title"), "100%")}
 
-<a href="${config.projects[0].url}">${pic("project-1", altOf("project-1"), "49.2%")}</a>
-<a href="${config.projects[1].url}">${pic("project-2", altOf("project-2"), "49.2%")}</a>
+<a href="${config.projects[0].url}">${pic("project-1", altOf("project-1"), "49%")}</a>
+<a href="${config.projects[1].url}">${pic("project-2", altOf("project-2"), "49%")}</a>
 
-<a href="${config.projects[2].url}">${pic("project-3", altOf("project-3"), "49.2%")}</a>
-<a href="${config.projects[3].url}">${pic("project-4", altOf("project-4"), "49.2%")}</a>
+<a href="${config.projects[2].url}">${pic("project-3", altOf("project-3"), "49%")}</a>
+<a href="${config.projects[3].url}">${pic("project-4", altOf("project-4"), "49%")}</a>
 
-${config.links.map((l) => `<a href="${l.url}">${pic(`link-${l.icon}`, l.label, "24.2%")}</a>`).join("\n")}
+${config.links.map((l) => `<a href="${l.url}">${pic(`link-${l.icon}`, l.label, "23%")}</a>`).join("\n")}
 
 ${pic("footer", altOf("footer"), "100%")}
 

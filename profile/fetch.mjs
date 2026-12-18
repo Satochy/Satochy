@@ -1,4 +1,4 @@
-// Busca números reais do GitHub via GraphQL e grava em profile/data/data.json.
+// Busca números reais do GitHub via GraphQL e grava em profile/data/github.json.
 // Sem GITHUB_TOKEN: avisa e sai sem erro (o render usa o fallback do config.json).
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -105,5 +105,5 @@ const data = {
 };
 
 await mkdir(join(root, "profile/data"), { recursive: true });
-await writeFile(join(root, "profile/data/data.json"), JSON.stringify(data, null, 2));
-console.log("[fetch] profile/data/data.json atualizado.");
+await writeFile(join(root, "profile/data/github.json"), JSON.stringify(data, null, 2));
+console.log("[fetch] profile/data/github.json atualizado.");
