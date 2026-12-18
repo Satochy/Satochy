@@ -309,19 +309,20 @@ function photoTone(theme, { lum, sat }) {
 }
 const PHOTO = await photoGrid();
 
-// ---------- fonte pixel alta 5×13 (variante C) ----------
+// ---------- fonte pixel alta 5×12 (variante C, menos a linha do meio) ----------
 // SATOCHY tem 7 letras: com glifos altos o nome preenche o vertical do
-// header mantendo as células perfeitamente quadradas.
+// header mantendo as células perfeitamente quadradas. Uma linha a menos
+// que os 5×13 originais para o nome não passar da altura da foto.
 const GLYPHS = {
-  S: ["01111", "10000", "10000", "10000", "10000", "01110", "00001", "00001", "00001", "00001", "00001", "10001", "01110"],
-  A: ["01110", "10001", "10001", "10001", "10001", "11111", "10001", "10001", "10001", "10001", "10001", "10001", "10001"],
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "01110"],
-  C: ["01111", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "01111"],
-  H: ["10001", "10001", "10001", "10001", "10001", "11111", "10001", "10001", "10001", "10001", "10001", "10001", "10001"],
-  Y: ["10001", "10001", "10001", "01010", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100"],
+  S: ["01111", "10000", "10000", "10000", "10000", "01110", "00001", "00001", "00001", "00001", "10001", "01110"],
+  A: ["01110", "10001", "10001", "10001", "10001", "11111", "10001", "10001", "10001", "10001", "10001", "10001"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "01111"],
+  H: ["10001", "10001", "10001", "10001", "10001", "11111", "10001", "10001", "10001", "10001", "10001", "10001"],
+  Y: ["10001", "10001", "10001", "01010", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100"],
 };
-const GLYPH_ROWS = 13;
+const GLYPH_ROWS = 12;
 
 const ICONS = {
   TypeScript: icons.siTypescript, JavaScript: icons.siJavascript, React: icons.siReact,
@@ -364,8 +365,11 @@ function headerCard(theme) {
     b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
-  const name = config.name, cols0 = name.length * 6 - 1, nx = 428, ny = 32;
+  const name = config.name, cols0 = name.length * 6 - 1, nx = 428;
   const np = (1264 - 40 - nx) / cols0, ns = np - 2.6;
+  // 12 linhas centradas no bloco anterior de 13 (topo em y=32): o nome
+  // encolhe meia linha em cima e meia embaixo, alinhando com a foto
+  const ny = 32 + np / 2;
   const cols = cols0;
   b += `<defs><linearGradient id="sweepG" x1="0" x2="1"><stop offset="0" stop-color="${t.squares[4]}" stop-opacity="0"/><stop offset=".5" stop-color="${t.squares[4]}" stop-opacity=".8"/><stop offset="1" stop-color="${t.squares[4]}" stop-opacity="0"/></linearGradient>
 <clipPath id="nameClip"><rect x="${nx}" y="${ny - 6}" width="${cols * np}" height="${GLYPH_ROWS * np + 12}"/></clipPath></defs>`;
