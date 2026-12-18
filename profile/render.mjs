@@ -68,25 +68,145 @@ async function fontCss(text) {
 @font-face{font-family:'JBM';src:url(data:font/woff2;base64,${bold.toString("base64")}) format('woff2');font-weight:700}`;
 }
 
+// ---------- motor de animação sincronizado ----------
+// Cada elemento ganha keyframes próprios (agrupados em baldes de 0,05s) com
+// tempos absolutos dentro do loop de 12s: entra no seu instante, segura
+// montado/legível até EXIT0, apaga suave até EXIT1 e respira até o loop
+// recomeçar. Sem animation-delay: nada pisca visível antes de entrar e a
+// saída é sincronizada. Estado de repouso (sem animação) = card montado.
+const EXIT0 = 10.35, EXIT1 = 11.25;
+const pct = (t) => Math.round((t / LOOP) * 10000) / 100;
+const EASE_OUT = "cubic-bezier(.22,1,.36,1)";
+const EASE_POP = "cubic-bezier(.25,1.45,.4,1)";
+const EASE_IN = "cubic-bezier(.55,0,.85,.4)";
+
+// frames: [tempo, estilo, timing do trecho que sai deste frame]
+function kfCss(name, frames) {
+  const merged = new Map();
+  for (const [t, style, timing] of frames) {
+    const key = pct(Math.max(0, Math.min(LOOP, t)));
+    merged.set(key, { style, timing });
+  }
+  const stops = [...merged.entries()].sort((a, b) => a[0] - b[0])
+    .map(([p, f]) => `${p}%{${f.style}${f.timing ? `;animation-timing-function:${f.timing}` : ""}}`).join("");
+  return `@keyframes ${name}{${stops}}`;
+}
+
+function keyframesFor(type, s, d, o = {}) {
+  const e = s + d, mid = s + d * 0.62;
+  const exit = (style) => [[EXIT0, style.hold, EASE_IN], [EXIT1, style.out], [LOOP, style.out]];
+  switch (type) {
+    case "pop": return [
+      [0, "opacity:0;transform:scale(.25)"], [s, "opacity:0;transform:scale(.25)", EASE_POP],
+      [mid, "opacity:1;transform:scale(1.22)"], [e, "opacity:1;transform:scale(1)"],
+      ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.55)" })];
+    case "popSoft": return [
+      [0, "opacity:0;transform:scale(.5)"], [s, "opacity:0;transform:scale(.5)", EASE_OUT],
+      [e, "opacity:1;transform:scale(1)"],
+      ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.7)" })];
+    case "glow": { // acende forte e depois uma onda de brilho varre o nome
+      const pu = o.pulse ?? 5.2;
+      return [
+        [0, "opacity:0;transform:scale(.2)"], [s, "opacity:0;transform:scale(.2)", EASE_POP],
+        [mid, "opacity:1;transform:scale(1.38)"], [e, "opacity:1;transform:scale(1)"],
+        [pu, "opacity:1;transform:scale(1)", EASE_OUT], [pu + 0.28, "opacity:1;transform:scale(1.16)"],
+        [pu + 0.62, "opacity:1;transform:scale(1)"],
+        ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.55)" })];
+    }
+    case "fade": return [
+      [0, "opacity:0;transform:translateY(14px)"], [s, "opacity:0;transform:translateY(14px)", EASE_OUT],
+      [e, "opacity:1;transform:translateY(0)"],
+      ...exit({ hold: "opacity:1;transform:translateY(0)", out: "opacity:0;transform:translateY(-9px)" })];
+    case "fadeL": return [
+      [0, "opacity:0;transform:translateX(-18px)"], [s, "opacity:0;transform:translateX(-18px)", EASE_OUT],
+      [e, "opacity:1;transform:translateX(0)"],
+      ...exit({ hold: "opacity:1;transform:translateX(0)", out: "opacity:0;transform:translateX(-10px)" })];
+    case "chip": return [
+      [0, "opacity:0;transform:translateY(10px) scale(.82)"], [s, "opacity:0;transform:translateY(10px) scale(.82)", EASE_POP],
+      [mid, "opacity:1;transform:translateY(0) scale(1.05)"], [e, "opacity:1;transform:translateY(0) scale(1)"],
+      ...exit({ hold: "opacity:1;transform:translateY(0) scale(1)", out: "opacity:0;transform:translateY(-7px) scale(.88)" })];
+    case "flip": return [
+      [0, "opacity:0;transform:scale(.55,.06)"], [s, "opacity:0;transform:scale(.55,.06)", EASE_POP],
+      [s + d * 0.7, "opacity:1;transform:scale(1.03,1.07)"], [e, "opacity:1;transform:scale(1,1)"],
+      ...exit({ hold: "opacity:1;transform:scale(1,1)", out: "opacity:0;transform:scale(.7,.15)" })];
+    case "drop": return [ // cai no lugar com bounce
+      [0, "opacity:0;transform:translateY(-54px) scale(.85)"], [s, "opacity:0;transform:translateY(-54px) scale(.85)", "cubic-bezier(.3,.9,.4,1)"],
+      [s + d * 0.55, "opacity:1;transform:translateY(0) scale(1.06,.92)"],
+      [s + d * 0.78, "opacity:1;transform:translateY(-8px) scale(.98,1.03)"],
+      [e, "opacity:1;transform:translateY(0) scale(1,1)"],
+      ...exit({ hold: "opacity:1;transform:translateY(0) scale(1,1)", out: "opacity:0;transform:translateY(12px) scale(.9)" })];
+    case "draw": return [
+      [0, "stroke-dashoffset:200;opacity:1"], [s, "stroke-dashoffset:200;opacity:1", "cubic-bezier(.4,0,.2,1)"],
+      [e, "stroke-dashoffset:0;opacity:1"],
+      ...exit({ hold: "stroke-dashoffset:0;opacity:1", out: "stroke-dashoffset:0;opacity:0" })];
+    case "pulse": { // quadrado da maior sequência: entra e pulsa durante a espera
+      const frames = [
+        [0, "opacity:0;transform:scale(.25)"], [s, "opacity:0;transform:scale(.25)", EASE_POP],
+        [mid, "opacity:1;transform:scale(1.45)"], [e, "opacity:1;transform:scale(1)"]];
+      for (const pu of [4.4, 6.1, 7.8, 9.4]) {
+        frames.push([pu, "opacity:1;transform:scale(1)", EASE_OUT],
+          [pu + 0.3, "opacity:1;transform:scale(1.3)"], [pu + 0.65, "opacity:1;transform:scale(1)"]);
+      }
+      return [...frames, ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.55)" })];
+    }
+    case "ghost": return [ // número intermediário da contagem: só aparece no seu instante
+      [0, "opacity:0;transform:translateY(8px)"], [s, "opacity:0;transform:translateY(8px)", EASE_OUT],
+      [s + 0.14, "opacity:.85;transform:translateY(0)"],
+      [e - 0.1, "opacity:.85;transform:translateY(0)", EASE_IN],
+      [e, "opacity:0;transform:translateY(-8px)"], [LOOP, "opacity:0;transform:translateY(-8px)"]];
+    case "typeCover": return [ // máscara que revela o comando como se estivesse digitando
+      [0, "opacity:1;transform:scaleX(1)"], [s, "opacity:1;transform:scaleX(1)", "steps(22,end)"],
+      [e, "opacity:1;transform:scaleX(0)"], [e + 0.05, "opacity:0;transform:scaleX(0)"],
+      [EXIT0, "opacity:0;transform:scaleX(0)"], [EXIT1, "opacity:1;transform:scaleX(1)"], [LOOP, "opacity:1;transform:scaleX(1)"]];
+    case "cursor": { // cursor de terminal que acompanha a digitação e pisca
+      const dist = o.dist ?? 300;
+      const frames = [
+        [0, "opacity:0;transform:translateX(0)"], [s, "opacity:1;transform:translateX(0)", "steps(22,end)"],
+        [e, `opacity:1;transform:translateX(${dist}px)`]];
+      for (let t = e + 0.35; t < EXIT0 - 0.3; t += 0.7) {
+        frames.push([t, `opacity:0;transform:translateX(${dist}px)`],
+          [t + 0.35, `opacity:1;transform:translateX(${dist}px)`]);
+      }
+      return [...frames, [EXIT0, `opacity:1;transform:translateX(${dist}px)`, EASE_IN],
+        [EXIT1, `opacity:0;transform:translateX(${dist}px)`], [LOOP, "opacity:0;transform:translateX(0)"]];
+    }
+    default: throw new Error(`tipo de animação desconhecido: ${type}`);
+  }
+}
+
+const DUR = { pop: 0.55, popSoft: 0.6, glow: 0.6, fade: 0.7, fadeL: 0.7, chip: 0.6, flip: 0.75, drop: 0.65, draw: 2, pulse: 0.6, ghost: 0.45, typeCover: 1.2, cursor: 1.2 };
+let animRegistry = new Map();
+function animClass(type, start, dur, opts = {}) {
+  const s = Math.round(start / 0.05) * 0.05;
+  const d = Math.round((dur ?? DUR[type]) / 0.05) * 0.05;
+  const o = { ...opts };
+  if (o.pulse != null) o.pulse = Math.round(o.pulse / 0.1) * 0.1;
+  if (o.dist != null) o.dist = Math.round(o.dist / 10) * 10;
+  const key = `${type}|${s.toFixed(2)}|${d.toFixed(2)}|${o.pulse ?? ""}|${o.dist ?? ""}`;
+  if (!animRegistry.has(key)) {
+    const name = `a${animRegistry.size + 1}`;
+    animRegistry.set(key, { name, css: kfCss(name, keyframesFor(type, s, d, o)) });
+  }
+  return animRegistry.get(key).name;
+}
+function animCss() {
+  const rules = [...animRegistry.values()].map(({ name, css }) =>
+    `.${name}{animation:${name} ${LOOP}s linear infinite}${css}`).join("\n");
+  animRegistry = new Map();
+  return rules;
+}
+
 const BASE_CSS = `
 text{font-family:'JBM',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.pop{transform-box:fill-box;transform-origin:center;animation:pop ${LOOP}s ease-in-out infinite}
-@keyframes pop{0%{opacity:0;transform:scale(.3)}3.5%{opacity:1;transform:scale(1.18)}6%{opacity:1;transform:scale(1)}88%{opacity:1;transform:scale(1)}94%,100%{opacity:0;transform:scale(.5)}}
-.fade{animation:fade ${LOOP}s ease-in-out infinite}
-@keyframes fade{0%{opacity:0;transform:translateY(10px)}5%{opacity:1;transform:translateY(0)}88%{opacity:1}94%,100%{opacity:0}}
-.flip{transform-box:fill-box;transform-origin:center;animation:flip ${LOOP}s ease-in-out infinite}
-@keyframes flip{0%{opacity:0;transform:scaleY(.05)}4%{opacity:1;transform:scaleY(1.06)}7%{opacity:1;transform:scaleY(1)}88%{opacity:1;transform:scaleY(1)}94%,100%{opacity:0;transform:scaleY(.05)}}
-.drop{animation:drop ${LOOP}s cubic-bezier(.2,1.4,.4,1) infinite}
-@keyframes drop{0%{opacity:0;transform:translateY(-46px)}5%{opacity:1;transform:translateY(0)}88%{opacity:1;transform:translateY(0)}94%,100%{opacity:0;transform:translateY(8px)}}
-.draw{stroke-dasharray:1200;animation:draw ${LOOP}s ease-in-out infinite}
-@keyframes draw{0%{stroke-dashoffset:1200;opacity:1}10%{stroke-dashoffset:0}88%{opacity:1}94%,100%{opacity:0}}
-.sweep{opacity:0;animation:sweep ${LOOP}s ease-in-out infinite}
-@keyframes sweep{0%,4%{transform:translateX(-260px);opacity:0}8%{opacity:.55}22%{transform:translateX(760px);opacity:0}100%{transform:translateX(760px);opacity:0}}
+.tf{transform-box:fill-box;transform-origin:center}
+.tr{transform-box:fill-box;transform-origin:right center}
+.sweep{opacity:0;animation:sweep ${LOOP}s linear infinite}
+@keyframes sweep{0%,19%{transform:translateX(-280px);opacity:0}23%{opacity:.5}32%{transform:translateX(780px);opacity:0}57%{transform:translateX(-280px);opacity:0}61%{opacity:.28}70%{transform:translateX(780px);opacity:0}100%{transform:translateX(780px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
 async function card(w, h, theme, body, plainText) {
   const t = THEMES[theme];
-  const css = (await fontCss(plainText)) + BASE_CSS;
+  const css = (await fontCss(plainText)) + BASE_CSS + "\n" + animCss();
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">
 <style>${css}</style>
 <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="24" fill="${t.bg}" stroke="${t.border}" stroke-width="2"/>
@@ -94,12 +214,14 @@ ${body}
 </svg>`;
 }
 
-const sq = (x, y, size, fill, delay, cls = "pop", extra = "") =>
-  `<rect class="${cls}" style="animation-delay:${r2(delay)}s" x="${r2(x)}" y="${r2(y)}" width="${size}" height="${size}" rx="${r2(size * 0.24)}" fill="${fill}" ${extra}/>`;
-const txt = (x, y, s, size, fill, { weight = 400, anchor = "start", delay = 0, cls = "fade", ls = "" } = {}) =>
-  `<text class="${cls}" style="animation-delay:${r2(delay)}s" x="${r2(x)}" y="${r2(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${ls}"` : ""}>${esc(s)}</text>`;
-const label = (t, x, y, s, delay = 0) =>
-  sq(x, y - 13, 14, t.squares[3], delay) + txt(x + 24, y, s.toUpperCase(), 17, t.sub, { weight: 700, delay, ls: "3" });
+const sq = (x, y, size, fill, delay, cls = "pop", extra = "", dur, opts) =>
+  `<rect class="tf ${animClass(cls, delay, dur, opts)}" x="${r2(x)}" y="${r2(y)}" width="${size}" height="${size}" rx="${r2(size * 0.24)}" fill="${fill}" ${extra}/>`;
+const txt = (x, y, s, size, fill, { weight = 400, anchor = "start", delay = 0, cls = "fade", ls = "", dur, opacity } = {}) =>
+  `<text${cls ? ` class="tf ${animClass(cls, delay, dur)}"` : ""}${opacity != null ? ` opacity="${opacity}"` : ""} x="${r2(x)}" y="${r2(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${ls}"` : ""}>${esc(s)}</text>`;
+const grp = (cls, delay, inner, dur, opts) =>
+  `<g class="tf ${animClass(cls, delay, dur, opts)}">${inner}</g>`;
+const label = (t, x, y, s, delay = 0.1) =>
+  sq(x, y - 13, 14, t.squares[3], delay) + txt(x + 24, y, s.toUpperCase(), 17, t.sub, { weight: 700, delay: delay + 0.08, cls: "fadeL", ls: "3" });
 
 // ---------- foto 40×40 ----------
 async function photoGrid() {
@@ -147,8 +269,10 @@ function headerCard(theme) {
     const lum = PHOTO[row * 40 + col];
     const v = 1 - lum; // fundo liso vira quadrado vazio nos dois temas; paleta inverte
     const tone = Math.min(6, Math.floor(Math.pow(v, 1.25) * 7));
-    const delay = (col + row) * 0.012;
-    b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay);
+    // onda a partir do centro do rosto: a foto "revela" em ripple
+    const dist = Math.hypot(col - 19.5, row - 19.5);
+    const delay = 0.15 + dist * 0.042 + rand(`p${col}-${row}`) * 0.05;
+    b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
   const name = config.name, ns = 14, ng = 3.6, np = ns + ng, nx = 472, ny = 76;
@@ -160,19 +284,22 @@ function headerCard(theme) {
     const x = nx + col * np, y = ny + row * np;
     if (lit) {
       const tone = 3 + (rand(`n${col}-${row}`) > 0.72 ? 1 : 0);
-      b += sq(x, y, ns, t.squares[Math.min(4, tone)], 0.25 + col * 0.045);
+      // nome acende quadrado por quadrado, da esquerda para a direita,
+      // e depois uma onda de brilho varre as letras já montadas
+      b += sq(x, y, ns, t.squares[Math.min(4, tone)], 0.65 + col * 0.05, "glow", "", undefined,
+        { pulse: 5.1 + col * 0.028 });
     } else {
       const lvl = rand(`g${col}-${row}`) > 0.82 ? 1 : 0;
-      b += sq(x, y, ns, t.squares[lvl], col * 0.02);
+      b += sq(x, y, ns, t.squares[lvl], 0.3 + col * 0.02, "popSoft");
     }
   }
   b += `<g clip-path="url(#nameClip)"><rect class="sweep" x="${nx}" y="${ny - 6}" width="220" height="${7 * np + 12}" fill="url(#sweepG)"/></g>`;
   const tx = nx + 2;
-  b += txt(tx, 252, config.role, 27, t.text, { weight: 700, delay: 1.15 });
-  b += txt(tx, 292, config.bio.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim(), 21, t.sub, { delay: 1.3 });
-  b += sq(tx, 318, 14, t.squares[3], 1.45);
-  b += txt(tx + 24, 331, `${config.location}  ·  ${config.blog}`, 19, t.sub, { delay: 1.45 });
-  b += txt(tx + 24, 366, `@${config.username}  ·  twitter.com/${config.twitter}`, 19, t.sub, { delay: 1.55 });
+  b += txt(tx, 252, config.role, 27, t.text, { weight: 700, delay: 2.45 });
+  b += txt(tx, 292, config.bio.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim(), 21, t.sub, { delay: 2.65 });
+  b += sq(tx, 318, 14, t.squares[3], 2.85);
+  b += txt(tx + 24, 331, `${config.location}  ·  ${config.blog}`, 19, t.sub, { delay: 2.9, cls: "fadeL" });
+  b += txt(tx + 24, 366, `@${config.username}  ·  twitter.com/${config.twitter}`, 19, t.sub, { delay: 3.05, cls: "fadeL" });
   const plain = config.role + config.bio + config.location + config.blog + config.username + config.twitter;
   return card(1280, 420, theme, b, plain);
 }
@@ -182,22 +309,24 @@ function aboutCard(theme) {
   const t = THEMES[theme];
   const rows = config.about, top = 118, rh = 62, h = top + rows.length * rh + 56;
   let b = label(t, 44, 62, "Sobre mim");
-  b += txt(1196, 62, "$ git log --graph", 17, t.sub, { anchor: "end", delay: 0.1 });
+  b += txt(1196, 62, "$ git log --graph", 17, t.sub, { anchor: "end", delay: 0.3 });
   const lineX = 78;
-  b += `<line class="draw" x1="${lineX}" y1="${top - 18}" x2="${lineX}" y2="${top + (rows.length - 1) * rh + 6}" stroke="${t.squares[2]}" stroke-width="3" stroke-linecap="round"/>`;
+  // a linha do branch se desenha descendo, acompanhando as linhas que entram
+  b += `<line class="tf ${animClass("draw", 0.45, 2.1)}" style="stroke-dasharray:200" x1="${lineX}" y1="${top - 18}" x2="${lineX}" y2="${top + (rows.length - 1) * rh + 6}" stroke="${t.squares[2]}" stroke-width="3" stroke-linecap="round"/>`;
   rows.forEach((r, i) => {
-    const y = top + i * rh, d = 0.35 + i * 0.55;
+    const y = top + i * rh, d = 0.55 + i * 0.52;
     const hash = createHash("sha1").update(r.message).digest("hex").slice(0, 7);
     b += sq(lineX - 9, y - 15, 18, i === 0 ? t.squares[4] : t.squares[3], d);
-    b += txt(118, y, hash, 20, t.squares[3], { weight: 700, delay: d });
-    b += txt(232, y, r.message, 21, t.text, { weight: i === 0 ? 700 : 400, delay: d + 0.08 });
+    b += txt(118, y, hash, 20, t.squares[3], { weight: 700, delay: d + 0.06, cls: "fadeL" });
+    b += txt(232, y, r.message, 21, t.text, { weight: i === 0 ? 700 : 400, delay: d + 0.14 });
     if (r.head) {
       const hx = 232 + r.message.length * 12.7 + 18;
-      b += `<g class="fade" style="animation-delay:${r2(d + 0.2)}s"><rect x="${r2(hx)}" y="${y - 24}" width="86" height="32" rx="9" fill="${t.squares[3]}"/>${txt(hx + 43, y - 2, "HEAD", 16, "#FBF3EC", { weight: 700, anchor: "middle", delay: d + 0.2 })}</g>`;
+      b += grp("chip", d + 0.34,
+        `<rect x="${r2(hx)}" y="${y - 24}" width="86" height="32" rx="9" fill="${t.squares[3]}"/>${txt(hx + 43, y - 2, "HEAD", 16, "#FBF3EC", { weight: 700, anchor: "middle", cls: null })}`);
     }
-    b += txt(1196, y, r.date, 18, t.sub, { anchor: "end", delay: d + 0.12 });
+    b += txt(1196, y, r.date, 18, t.sub, { anchor: "end", delay: d + 0.22 });
   });
-  b += txt(118, h - 30, config.objective, 18, t.sub, { delay: 2.8 });
+  b += txt(118, h - 30, config.objective, 18, t.sub, { delay: 2.95, cls: "fadeL" });
   const plain = "Sobre mim $ git log --graph HEAD " + rows.map((r) => r.message + r.date).join("") + config.objective;
   return card(1280, h, theme, b, plain);
 }
@@ -211,14 +340,15 @@ function stackCard(theme) {
   let b = label(t, 44, 62, "Stack");
   config.stack.forEach((name, i) => {
     const col = i % perRow, row = Math.floor(i / perRow);
-    const x = x0 + col * (bw + gap), y = y0 + row * (bh + gap), d = 0.2 + i * 0.16;
+    const x = x0 + col * (bw + gap), y = y0 + row * (bh + gap);
+    const d = 0.25 + (col + row * 4) * 0.13; // flip em onda diagonal
     const icon = ICONS[name];
     const brand = ["000000", "2D3748"].includes(icon.hex) ? t.text : `#${icon.hex}`;
-    b += `<g class="flip" style="animation-delay:${r2(d)}s">
+    b += grp("flip", d, `
 <rect x="${r2(x)}" y="${r2(y)}" width="${bw}" height="${bh}" rx="16" fill="${t.chip}" stroke="${t.border}" stroke-width="1.5"/>
 ${iconPath(icon, x + bw / 2 - 19, y + 16, 38, brand)}
-${txt(x + bw / 2, y + 84, name, name.length > 10 ? 15 : 17, t.text, { weight: 700, anchor: "middle", delay: d, cls: "" })}
-</g>`;
+${txt(x + bw / 2, y + 84, name, name.length > 10 ? 15 : 17, t.text, { weight: 700, anchor: "middle", cls: null })}
+`);
   });
   return card(1280, h, theme, b, "Stack " + config.stack.join(""));
 }
@@ -231,16 +361,25 @@ function statsCard(theme) {
   stats.forEach((s, i) => {
     const cx = 86 + i * 116;
     const blocks = s.value === 0 ? 0 : Math.max(1, Math.round(1 + Math.log2(s.value + 1) * 1.15));
-    for (let k = 0; k < blocks; k++) {
+    const towerStart = 0.35 + i * 0.3;
+    for (let k = 0; k < blocks; k++) { // torre sobe bloco a bloco, cada um caindo com bounce
       const y = base - (k + 1) * (bs + bg) + bg;
       const tone = k === blocks - 1 ? 4 : k > blocks - 3 ? 3 : 2;
-      b += sq(cx - bs / 2, y, bs, t.squares[tone], 0.3 + i * 0.22 + k * 0.13, "drop");
+      b += sq(cx - bs / 2, y, bs, t.squares[tone], towerStart + k * 0.17, "drop");
     }
-    if (blocks === 0) b += sq(cx - bs / 2, base - bs, bs, t.squares[0], 0.3 + i * 0.22, "drop");
+    if (blocks === 0) b += sq(cx - bs / 2, base - bs, bs, t.squares[0], towerStart, "drop");
     const numY = base - Math.max(blocks, 1) * (bs + bg) - 14;
-    b += txt(cx, numY, String(s.value), 34, t.text, { weight: 700, anchor: "middle", delay: 0.7 + i * 0.22 });
-    b += txt(cx, base + 34, s.label, 16, t.text, { weight: 700, anchor: "middle", delay: 0.5 + i * 0.15 });
-    if (s.sub) b += txt(cx, base + 58, s.sub, 13, t.sub, { anchor: "middle", delay: 0.55 + i * 0.15 });
+    const towerDone = towerStart + Math.max(blocks - 1, 0) * 0.17 + 0.45;
+    // número conta até o valor final enquanto a torre termina de subir
+    if (s.value > 1) {
+      const steps = [...new Set([0.3, 0.55, 0.8].map((f) => Math.round(s.value * f)))].filter((v) => v > 0 && v < s.value);
+      steps.forEach((v, j) => {
+        b += txt(cx, numY, String(v), 34, t.sub, { weight: 700, anchor: "middle", cls: "ghost", opacity: 0, delay: towerDone - 0.55 + j * 0.22, dur: 0.3 });
+      });
+    }
+    b += txt(cx, numY, String(s.value), 34, t.text, { weight: 700, anchor: "middle", cls: "chip", delay: towerDone + 0.15 });
+    b += txt(cx, base + 34, s.label, 16, t.text, { weight: 700, anchor: "middle", delay: 0.55 + i * 0.18 });
+    if (s.sub) b += txt(cx, base + 58, s.sub, 13, t.sub, { anchor: "middle", delay: 0.65 + i * 0.18 });
   });
   return card(W, H, theme, b, "GitHub Stats " + stats.map((s) => s.label + s.sub + s.value).join(""));
 }
@@ -258,13 +397,14 @@ function languagesCard(theme) {
   const gs = 23, gg = 5, gx = 52, gy = 94;
   cells.slice(0, 100).forEach((name, i) => {
     const col = i % 10, row = Math.floor(i / 10);
-    b += sq(gx + col * (gs + gg), gy + row * (gs + gg), gs, LANG_COLORS[name] ?? t.squares[3], 0.25 + (col + row) * 0.05);
+    // grade preenche quadrado a quadrado em onda diagonal
+    b += sq(gx + col * (gs + gg), gy + row * (gs + gg), gs, LANG_COLORS[name] ?? t.squares[3], 0.3 + (col + row) * 0.075);
   });
   shares.forEach((l, i) => {
-    const y = 118 + i * 44, d = 0.6 + i * 0.18;
+    const y = 118 + i * 44, d = 1.15 + i * 0.2;
     b += sq(404, y - 15, 17, LANG_COLORS[l.name] ?? t.squares[3], d);
-    b += txt(432, y, l.name, 17, t.text, { weight: 700, delay: d });
-    b += txt(594, y, `${l.pct}%`, 17, t.sub, { anchor: "end", delay: d });
+    b += txt(432, y, l.name, 17, t.text, { weight: 700, delay: d + 0.06, cls: "fadeL" });
+    b += txt(594, y, `${l.pct}%`, 17, t.sub, { anchor: "end", delay: d + 0.14, cls: "chip" });
   });
   return card(W, H, theme, b, "Linguagens " + shares.map((l) => l.name + l.pct).join(""));
 }
@@ -288,15 +428,23 @@ function streakCard(theme) {
   const fmt = (iso) => iso ? iso.split("-").reverse().join("/") : "—";
 
   let b = label(t, 44, 62, "Contribuições");
-  b += txt(1196, 62, `${contributions.total} no último ano`, 18, t.sub, { anchor: "end", delay: 0.15 });
+  b += txt(1196, 62, `${contributions.total} no último ano`, 18, t.sub, { anchor: "end", delay: 0.3 });
   const gs = 16, gg = 4.4, gp = gs + gg, gx = 96, gy = 104;
   const firstDow = days[0].dow;
   days.forEach((d, i) => {
     const idx = i + firstDow, col = Math.floor(idx / 7), row = idx % 7;
     const isBest = d.iso === bestEnd && d.n > 0;
-    const delay = d.n > 0 ? 0.5 + col * 0.035 : col * 0.012;
-    b += sq(gx + col * gp, gy + row * gp, gs, t.squares[Math.min(4, d.lvl)], delay, "pop",
-      isBest ? `stroke="${t.squares[4]}" stroke-width="2.5"` : "");
+    // o ano acende em varredura por semanas; dias ativos acendem depois,
+    // e o dia da maior sequência entra por último pulsando
+    if (isBest) {
+      b += sq(gx + col * gp, gy + row * gp, gs, t.squares[Math.min(4, d.lvl)], 2.3, "pulse",
+        `stroke="${t.squares[4]}" stroke-width="2.5"`);
+    } else if (d.n > 0) {
+      b += sq(gx + col * gp, gy + row * gp, gs, t.squares[Math.min(4, d.lvl)], 1.05 + col * 0.022, "glow", "", undefined,
+        { pulse: 5.6 + col * 0.02 });
+    } else {
+      b += sq(gx + col * gp, gy + row * gp, gs, t.squares[0], 0.25 + col * 0.028 + row * 0.015, "popSoft");
+    }
   });
   const statsRow = [
     [`${contributions.total}`, "contribuições no ano"],
@@ -304,10 +452,10 @@ function streakCard(theme) {
     [`${best} ${best === 1 ? "dia" : "dias"}`, `maior sequência · ${fmt(bestEnd)}`],
   ];
   statsRow.forEach(([big, small], i) => {
-    const x = 96 + i * 380, d = 1.1 + i * 0.25;
+    const x = 96 + i * 380, d = 2.05 + i * 0.3;
     b += sq(x, 292, 16, t.squares[3], d);
-    b += txt(x + 28, 306, big, 26, t.text, { weight: 700, delay: d });
-    b += txt(x + 28, 334, small, 16, t.sub, { delay: d + 0.08 });
+    b += txt(x + 28, 306, big, 26, t.text, { weight: 700, delay: d + 0.06, cls: "chip" });
+    b += txt(x + 28, 334, small, 16, t.sub, { delay: d + 0.16, cls: "fadeL" });
   });
   const plain = `Contribuições no último ano sequência atual maior sequência dia dias ${contributions.total} ${fmt(bestEnd)}`;
   return card(1280, H, theme, b, plain);
@@ -317,8 +465,8 @@ function streakCard(theme) {
 function projectsTitleCard(theme) {
   const t = THEMES[theme];
   let b = label(t, 44, 68, "Projetos");
-  b += txt(1196, 68, "github.com/Satochy", 18, t.sub, { anchor: "end", delay: 0.15 });
-  for (let i = 0; i < 24; i++) b += sq(44 + i * 24, 88, 15, t.squares[i % 5 === 4 ? 3 : i % 5 === 3 ? 2 : i % 5 === 2 ? 1 : 0], i * 0.05);
+  b += txt(1196, 68, "github.com/Satochy", 18, t.sub, { anchor: "end", delay: 0.3 });
+  for (let i = 0; i < 24; i++) b += sq(44 + i * 24, 88, 15, t.squares[i % 5 === 4 ? 3 : i % 5 === 3 ? 2 : i % 5 === 2 ? 1 : 0], 0.3 + i * 0.055);
   return card(1280, 132, theme, b, "Projetos github.com/Satochy");
 }
 function wrap(text, max) {
@@ -334,24 +482,25 @@ function wrap(text, max) {
 function projectCard(theme, p, idx) {
   const t = THEMES[theme], W = 630, H = 248;
   let b = "";
-  for (let i = 0; i < 6; i++) b += sq(40 + i * 24, 36, 15, t.squares[i < 2 ? 3 : i < 4 ? 2 : 1], idx * 0.15 + i * 0.06);
-  b += txt(40, 104, p.name, 30, t.text, { weight: 700, delay: 0.25 + idx * 0.15 });
-  b += txt(590, 104, "↗", 28, t.squares[3], { weight: 700, anchor: "end", delay: 0.35 + idx * 0.15 });
+  const base = idx * 0.18;
+  for (let i = 0; i < 6; i++) b += sq(40 + i * 24, 36, 15, t.squares[i < 2 ? 3 : i < 4 ? 2 : 1], base + 0.15 + i * 0.08);
+  b += txt(40, 104, p.name, 30, t.text, { weight: 700, delay: base + 0.45, cls: "fadeL" });
+  b += txt(590, 104, "↗", 28, t.squares[3], { weight: 700, anchor: "end", delay: base + 0.7, cls: "chip" });
   wrap(p.description, 52).forEach((line, i) =>
-    b += txt(40, 140 + i * 27, line, 18, t.sub, { delay: 0.45 + idx * 0.15 + i * 0.1 }));
+    b += txt(40, 140 + i * 27, line, 18, t.sub, { delay: base + 0.65 + i * 0.16 }));
   let x = 40;
   const langW = 34 + p.language.length * 10.5;
-  b += `<g class="fade" style="animation-delay:${r2(0.8 + idx * 0.15)}s"><rect x="${x}" y="196" width="${r2(langW)}" height="34" rx="10" fill="${t.chip}"/></g>`;
-  b += `<circle class="pop" style="animation-delay:${r2(0.85 + idx * 0.15)}s" cx="${x + 18}" cy="213" r="7" fill="${LANG_COLORS[p.language] ?? t.squares[3]}"/>`;
-  b += txt(x + 32, 219, p.language, 16, t.text, { weight: 700, delay: 0.85 + idx * 0.15 });
+  b += grp("chip", base + 1.15, `<rect x="${x}" y="196" width="${r2(langW)}" height="34" rx="10" fill="${t.chip}"/>`);
+  b += `<circle class="tf ${animClass("pop", base + 1.25)}" cx="${x + 18}" cy="213" r="7" fill="${LANG_COLORS[p.language] ?? t.squares[3]}"/>`;
+  b += txt(x + 32, 219, p.language, 16, t.text, { weight: 700, delay: base + 1.25 });
   x += langW + 12;
-  for (const tag of p.tags) {
+  p.tags.forEach((tag, ti) => {
     const w = 26 + tag.length * 9.6;
-    if (x + w > 600) break;
-    b += `<g class="fade" style="animation-delay:${r2(0.95 + idx * 0.15)}s"><rect x="${r2(x)}" y="196" width="${r2(w)}" height="34" rx="10" fill="none" stroke="${t.border}" stroke-width="1.5"/></g>`;
-    b += txt(x + w / 2, 218, tag, 15, t.sub, { anchor: "middle", delay: 0.95 + idx * 0.15 });
+    if (x + w > 600) return;
+    b += grp("chip", base + 1.35 + ti * 0.14, `<rect x="${r2(x)}" y="196" width="${r2(w)}" height="34" rx="10" fill="none" stroke="${t.border}" stroke-width="1.5"/>`);
+    b += txt(x + w / 2, 218, tag, 15, t.sub, { anchor: "middle", delay: base + 1.35 + ti * 0.14 });
     x += w + 12;
-  }
+  });
   return card(W, H, theme, b, p.name + p.description + p.language + p.tags.join(""));
 }
 
@@ -360,28 +509,33 @@ function linkCard(theme, link, idx) {
   const t = THEMES[theme], W = 300, H = 120;
   let b = "";
   if (link.icon === "linkedin") {
-    b += `<g class="flip" style="animation-delay:${r2(idx * 0.18)}s"><rect x="34" y="34" width="52" height="52" rx="13" fill="#0A66C2"/>${txt(60, 72, "in", 30, "#FFFFFF", { weight: 700, anchor: "middle", cls: "" })}</g>`;
+    b += grp("flip", 0.2 + idx * 0.2, `<rect x="34" y="34" width="52" height="52" rx="13" fill="#0A66C2"/>${txt(60, 72, "in", 30, "#FFFFFF", { weight: 700, anchor: "middle", cls: null })}`);
   } else {
     const icon = ICONS[link.icon];
     const brand = link.icon === "github" ? t.text : `#${icon.hex}`;
-    b += `<g class="flip" style="animation-delay:${r2(idx * 0.18)}s">${iconPath(icon, 36, 36, 48, brand)}</g>`;
+    b += grp("flip", 0.2 + idx * 0.2, iconPath(icon, 36, 36, 48, brand));
   }
-  b += txt(104, 72, link.label, 23, t.text, { weight: 700, delay: 0.2 + idx * 0.18 });
-  for (let i = 0; i < 4; i++) b += sq(104 + i * 22, 84, 13, t.squares[i === 0 ? 3 : i === 1 ? 2 : i === 2 ? 1 : 0], 0.35 + idx * 0.18 + i * 0.07);
+  b += txt(104, 72, link.label, 23, t.text, { weight: 700, delay: 0.5 + idx * 0.2, cls: "fadeL" });
+  for (let i = 0; i < 4; i++) b += sq(104 + i * 22, 84, 13, t.squares[i === 0 ? 3 : i === 1 ? 2 : i === 2 ? 1 : 0], 0.7 + idx * 0.2 + i * 0.09);
   return card(W, H, theme, b, link.label + "in");
 }
 
 // ---------- 9) Footer ----------
 function footerCard(theme) {
   const t = THEMES[theme], H = 196;
-  let b = txt(44, 66, "$ git push origin main", 24, t.text, { weight: 700, delay: 0.1 });
+  const cmd = "$ git push origin main";
+  const cmdW = cmd.length * 14.5; // JetBrains Mono 24px ≈ 14,5px por caractere
+  let b = txt(44, 66, cmd, 24, t.text, { weight: 700, cls: null });
+  // máscara na cor do fundo revela o comando como digitação; cursor acompanha e pisca
+  b += `<rect class="tr ${animClass("typeCover", 0.35, 1.25)}" opacity="0" x="40" y="38" width="${r2(cmdW + 16)}" height="40" fill="${t.bg}"/>`;
+  b += `<rect class="tf ${animClass("cursor", 0.35, 1.25, { dist: cmdW + 8 })}" opacity="0" x="46" y="44" width="13" height="26" rx="3" fill="${t.squares[3]}"/>`;
   const n = 44, gs = 20, gg = 6.6;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n; i++) { // barra preenche progressivamente após o comando
     const tone = i === n - 1 ? 4 : i > n - 8 ? 3 : i > n - 20 ? 2 : 1;
-    b += sq(44 + i * (gs + gg), 92, gs, t.squares[tone], 0.4 + i * 0.055);
+    b += sq(44 + i * (gs + gg), 92, gs, t.squares[tone], 1.75 + i * 0.042);
   }
-  b += txt(44, 162, "Everything up-to-date ✓", 20, t.squares[3], { weight: 700, delay: 3.1 });
-  b += txt(1196, 162, `@${config.username}`, 18, t.sub, { anchor: "end", delay: 3.2 });
+  b += txt(44, 162, "Everything up-to-date ✓", 20, t.squares[3], { weight: 700, delay: 3.95, cls: "chip" });
+  b += txt(1196, 162, `@${config.username}`, 18, t.sub, { anchor: "end", delay: 4.1 });
   return card(1280, H, theme, b, "$ git push origin main Everything up-to-date ✓ @" + config.username);
 }
 
