@@ -1,5 +1,5 @@
-// Gera os cards SVG (dark + light) em profile/cards-v8/ e o README.md.
-// cards-v8: caminho novo para furar o cache de imagens (camo) do GitHub.
+// Gera os cards SVG (dark + light) em profile/cards-v9/ e o README.md.
+// cards-v9: caminho novo para furar o cache de imagens (camo) do GitHub.
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -378,7 +378,7 @@ function aboutCard(theme) {
       b += txt(mx, y, "(HEAD → main)", 18, t.squares[3], { weight: 700, delay: d + 0.12, cls: "fadeL" });
       mx += 158;
     }
-    b += txt(mx, y, r.message, 18, t.text, { delay: d + 0.16 });
+    b += txt(mx, y, r.message, r.head ? 17 : 18, t.text, { delay: d + 0.16 });
     b += txt(1218, y, r.date, 16, t.sub, { anchor: "end", delay: d + 0.22 });
   });
   const plain = "about git log --graph (HEAD → main) " + rows.map((r) => r.message + r.date).join("");
@@ -626,20 +626,20 @@ const CARDS = [
 const PHASES = { header: 0, about: 0.5, stack: 1, stats: 1.5, languages: 1.5, streak: 2,
   "projects-title": 2.5, footer: 3.5 };
 const phaseOf = (name) => PHASES[name] ?? (name.startsWith("project-") ? 2.5 : name.startsWith("link-") ? 3 : 0);
-await mkdir(join(root, "profile/cards-v8"), { recursive: true });
+await mkdir(join(root, "profile/cards-v9"), { recursive: true });
 for (const [name, fn] of CARDS) {
   PHASE = phaseOf(name);
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards-v8/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards-v8/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v9/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v9/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v8/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v8/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards-v8/${name}-dark.svg" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v9/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v9/${name}-light.svg">
+  <img alt="${esc(alt)}" src="profile/cards-v9/${name}-dark.svg" width="${width}">
 </picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
