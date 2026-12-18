@@ -39,6 +39,20 @@ query($login: String!) {
   }
 }`;
 
+async function searchTotal(path, query) {
+  const url = `https://api.github.com/search/${path}?q=${encodeURIComponent(query)}&per_page=1`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
+  if (!r.ok) return null;
+  const j = await r.json();
+  return typeof j.total_count === "number" ? j.total_count : null;
+}
+// mesmos números do card: commits/PRs/issues autorais via Search API
+const [commitsTotal, prsTotal, issuesTotal] = await Promise.all([
+  searchTotal("commits", `author:${config.username}`),
+  searchTotal("issues", `author:${config.username} is:pr`),
+  searchTotal("issues", `author:${config.username} is:issue`),
+]);
+
 const res = await fetch("https://api.github.com/graphql", {
   method: "POST",
   headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -73,11 +87,11 @@ for (const repo of user.repositories.nodes) {
 const data = {
   fetchedAt: new Date().toISOString(),
   stats: [
-    { label: "Commits", sub: "último ano", value: user.contributionsCollection.totalCommitContributions },
-    { label: "Repos", sub: "públicos", value: user.repositories.totalCount },
-    { label: "Seguidores", sub: "", value: user.followers.totalCount },
-    { label: "Stars", sub: "recebidas", value: stars },
-    { label: "PRs + Issues", sub: "autor", value: user.pullRequests.totalCount + user.issues.totalCount },
+    { label: "commits", value: commitsTotal ?? user.contributionsCollection.totalCommitContributions },
+    { label: "PRs", value: prsTotal ?? user.pullRequests.totalCount },
+    { label: "issues", value: issuesTotal ?? user.issues.totalCount },
+    { label: "stars", value: stars },
+    { label: "repos", value: user.repositories.totalCount },
   ],
   languages: [...langBytes.entries()]
     .map(([name, count]) => ({ name, count }))

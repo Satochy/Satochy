@@ -3,34 +3,42 @@
   "name": "SATOCHY",
   "fullName": "Satochy Tanabe",
   "bio": "Onde o Design encontra a Lógica. 🎨⚡",
-  "role": "Desenvolvimento web Full Stack e UI/UX",
+  "role": "Desenvolvedor Full Stack Web & Engenheiro de Software",
   "location": "Itapetininga SP, Brasil",
   "blog": "linktr.ee/satochytanabe",
   "twitter": "SatochyT",
   "about": [
     {
-      "message": "feat: foco em Full Stack e UI/UX",
-      "date": "hoje",
+      "message": "Me reposicionando no mercado, buscando oportunidade como analista de dados",
+      "date": "today",
       "head": true
     },
     {
-      "message": "feat: unir olhar analítico e lógica em interfaces intuitivas",
-      "date": "esta semana"
+      "message": "Ocupação atual: Analista de TI júnior no grupo Sistema Educacional Quintal",
+      "date": "Dec 2026"
     },
     {
-      "message": "feat: interfaces além do visual, tecnicamente eficientes",
-      "date": "mês passado"
+      "message": "Estudando programação com IA, metodologias ágeis e analise de dados",
+      "date": "Sept 2026"
     },
     {
-      "message": "init: do Design Gráfico para Dev",
-      "date": "2020"
+      "message": "Unindo o design à lógica",
+      "date": "Feb 2024"
+    },
+    {
+      "message": "construindo interfaces além do visual, intuitivas e eficientes",
+      "date": "Feb 2024"
+    },
+    {
+      "message": "init: superior em analise e desenvolvimento de sistemas pela fatec",
+      "date": "2023"
     }
   ],
-  "objective": "objetivo: oportunidade na área de desenvolvimento",
   "stack": [
     "TypeScript",
     "JavaScript",
     "React",
+    "Laravel",
     "Node.js",
     "Next.js",
     "Tailwind CSS",
@@ -38,33 +46,31 @@
     "C",
     "C++",
     "MySQL",
-    "Prisma"
+    "Prisma",
+    "Docker",
+    "Power BI",
+    "VS Code"
   ],
   "statsFallback": [
     {
-      "label": "Contribuições",
-      "sub": "último ano",
-      "value": 8
+      "label": "commits",
+      "value": 209
     },
     {
-      "label": "Repos",
-      "sub": "públicos",
-      "value": 20
-    },
-    {
-      "label": "Seguidores",
-      "sub": "",
-      "value": 10
-    },
-    {
-      "label": "Seguindo",
-      "sub": "",
-      "value": 12
-    },
-    {
-      "label": "PRs + Issues",
-      "sub": "autor",
+      "label": "PRs",
       "value": 0
+    },
+    {
+      "label": "issues",
+      "value": 0
+    },
+    {
+      "label": "stars",
+      "value": 0
+    },
+    {
+      "label": "repos",
+      "value": 20
     }
   ],
   "languagesFallback": [
@@ -179,9 +185,9 @@
       "url": "https://www.instagram.com/satochy_t/"
     },
     {
-      "label": "GitHub",
-      "icon": "github",
-      "url": "https://github.com/Satochy"
+      "label": "Linktree",
+      "icon": "linktree",
+      "url": "https://linktr.ee/satochytanabe"
     },
     {
       "label": "LinkedIn",
