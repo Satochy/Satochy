@@ -1,5 +1,5 @@
-// Gera os cards SVG (dark + light) em profile/cards-v4/ e o README.md.
-// cards-v4: caminho novo para furar o cache de imagens (camo) do GitHub.
+// Gera os cards SVG (dark + light) em profile/cards-v5/ e o README.md.
+// cards-v5: caminho novo para furar o cache de imagens (camo) do GitHub.
 // Visual: tudo feito de quadradinhos arredondados estilo gráfico de contribuições,
 // vermelho, animação CSS interna em loop (constrói, segura, apaga, reconstrói).
 import { createHash } from "node:crypto";
@@ -33,7 +33,7 @@ const THEMES = {
     chip: "#221114",
   },
 };
-const LOOP = 12; // segundos
+const LOOP = 8; // segundos — ritmo do vídeo: constrói devagar (~3,6s), segura pouco, dissolve
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -70,12 +70,15 @@ async function fontCss(text) {
 }
 
 // ---------- motor de animação sincronizado ----------
-// Cada elemento ganha keyframes próprios (agrupados em baldes de 0,05s) com
-// tempos absolutos dentro do loop de 12s: entra no seu instante, segura
-// montado/legível até EXIT0, apaga suave até EXIT1 e respira até o loop
-// recomeçar. Sem animation-delay: nada pisca visível antes de entrar e a
-// saída é sincronizada. Estado de repouso (sem animação) = card montado.
-const EXIT0 = 10.35, EXIT1 = 11.25;
+// Coreografia estudada quadro a quadro do vídeo do autor (@neev_buildss):
+// tudo nasce de ruído aleatório de quadradinhos que adensa e resolve na
+// forma final ao longo de ~3,6s; pausa curta montado (~2s, com brilho);
+// apaga DISSOLVENDO quadrado a quadrado em ordem aleatória (~1,6s), nunca
+// fade global; respira vazio e recomeça. Loop de 8s.
+// Cada elemento ganha keyframes próprios (baldes de 0,05s) com tempos
+// absolutos; a saída de cada um é escalonada (o.exit) para dissolver.
+// Estado de repouso (sem animação) = card montado.
+const EXIT0 = 5.6, EXIT1 = 7.2;
 const pct = (t) => Math.round((t / LOOP) * 10000) / 100;
 const EASE_OUT = "cubic-bezier(.22,1,.36,1)";
 const EASE_POP = "cubic-bezier(.25,1.45,.4,1)";
@@ -95,7 +98,8 @@ function kfCss(name, frames) {
 
 function keyframesFor(type, s, d, o = {}) {
   const e = s + d, mid = s + d * 0.62;
-  const exit = (style) => [[EXIT0, style.hold, EASE_IN], [EXIT1, style.out], [LOOP, style.out]];
+  const ex = o.exit ?? EXIT0; // instante em que ESTE elemento dissolve
+  const exit = (style) => [[ex, style.hold, EASE_IN], [Math.min(LOOP - 0.05, ex + 0.45), style.out], [LOOP, style.out]];
   switch (type) {
     case "pop": return [
       [0, "opacity:0;transform:scale(.25)"], [s, "opacity:0;transform:scale(.25)", EASE_POP],
@@ -105,8 +109,16 @@ function keyframesFor(type, s, d, o = {}) {
       [0, "opacity:0;transform:scale(.5)"], [s, "opacity:0;transform:scale(.5)", EASE_OUT],
       [e, "opacity:1;transform:scale(1)"],
       ...exit({ hold: "opacity:1;transform:scale(1)", out: "opacity:0;transform:scale(.7)" })];
+    case "noise": { // quadrado de ruído: adensa no início e some quando a forma resolve
+      const out = o.out ?? 2.6;
+      return [
+        [0, "opacity:0;transform:scale(.15)"], [s, "opacity:0;transform:scale(.15)", EASE_POP],
+        [e, "opacity:1;transform:scale(1)"],
+        [out, "opacity:1;transform:scale(1)", EASE_IN],
+        [out + 0.4, "opacity:0;transform:scale(.2)"], [LOOP, "opacity:0;transform:scale(.2)"]];
+    }
     case "glow": { // acende forte e depois uma onda de brilho varre o nome
-      const pu = o.pulse ?? 5.2;
+      const pu = o.pulse ?? 4.3;
       return [
         [0, "opacity:0;transform:scale(.2)"], [s, "opacity:0;transform:scale(.2)", EASE_POP],
         [mid, "opacity:1;transform:scale(1.38)"], [e, "opacity:1;transform:scale(1)"],
@@ -144,7 +156,7 @@ function keyframesFor(type, s, d, o = {}) {
       const frames = [
         [0, "opacity:0;transform:scale(.25)"], [s, "opacity:0;transform:scale(.25)", EASE_POP],
         [mid, "opacity:1;transform:scale(1.45)"], [e, "opacity:1;transform:scale(1)"]];
-      for (const pu of [4.4, 6.1, 7.8, 9.4]) {
+      for (const pu of [4.3, 5.0]) {
         frames.push([pu, "opacity:1;transform:scale(1)", EASE_OUT],
           [pu + 0.3, "opacity:1;transform:scale(1.3)"], [pu + 0.65, "opacity:1;transform:scale(1)"]);
       }
@@ -175,7 +187,7 @@ function keyframesFor(type, s, d, o = {}) {
   }
 }
 
-const DUR = { pop: 0.55, popSoft: 0.6, glow: 0.6, fade: 0.7, fadeL: 0.7, chip: 0.6, flip: 0.75, drop: 0.65, draw: 2, pulse: 0.6, ghost: 0.45, typeCover: 1.2, cursor: 1.2 };
+const DUR = { pop: 0.55, popSoft: 0.6, glow: 0.6, noise: 0.5, fade: 0.7, fadeL: 0.7, chip: 0.6, flip: 0.75, drop: 0.65, draw: 2, pulse: 0.6, ghost: 0.45, typeCover: 1.2, cursor: 1.2 };
 let animRegistry = new Map();
 function animClass(type, start, dur, opts = {}) {
   const s = Math.round(start / 0.05) * 0.05;
@@ -183,7 +195,13 @@ function animClass(type, start, dur, opts = {}) {
   const o = { ...opts };
   if (o.pulse != null) o.pulse = Math.round(o.pulse / 0.1) * 0.1;
   if (o.dist != null) o.dist = Math.round(o.dist / 10) * 10;
-  const key = `${type}|${s.toFixed(2)}|${d.toFixed(2)}|${o.pulse ?? ""}|${o.dist ?? ""}`;
+  if (o.out != null) o.out = Math.round(o.out / 0.05) * 0.05;
+  // dissolução: cada elemento apaga num instante próprio entre 5,6s e 6,7s,
+  // ordem pseudo-aleatória determinística (como no vídeo: espalha e some)
+  if (o.exit == null && !["ghost", "typeCover", "cursor", "noise"].includes(type)) {
+    o.exit = Math.round((EXIT0 + rand(`exit|${type}|${s.toFixed(2)}|${d.toFixed(2)}`) * 1.1) / 0.05) * 0.05;
+  }
+  const key = `${type}|${s.toFixed(2)}|${d.toFixed(2)}|${o.pulse ?? ""}|${o.dist ?? ""}|${o.exit ?? ""}|${o.out ?? ""}`;
   if (!animRegistry.has(key)) {
     const name = `a${animRegistry.size + 1}`;
     animRegistry.set(key, { name, css: kfCss(name, keyframesFor(type, s, d, o)) });
@@ -202,7 +220,7 @@ text{font-family:'JBM',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .tf{transform-box:fill-box;transform-origin:center}
 .tr{transform-box:fill-box;transform-origin:right center}
 .sweep{opacity:0;animation:sweep ${LOOP}s linear infinite}
-@keyframes sweep{0%,19%{transform:translateX(-280px);opacity:0}23%{opacity:.5}32%{transform:translateX(780px);opacity:0}57%{transform:translateX(-280px);opacity:0}61%{opacity:.28}70%{transform:translateX(780px);opacity:0}100%{transform:translateX(780px);opacity:0}}
+@keyframes sweep{0%,47%{transform:translateX(-280px);opacity:0}51%{opacity:.5}60%{transform:translateX(780px);opacity:0}63%{transform:translateX(-280px);opacity:0}66%{opacity:.28}69%{transform:translateX(780px);opacity:0}100%{transform:translateX(780px);opacity:0}}
 /* Sem bloqueio de prefers-reduced-motion: no Android, 'Remover animações' congela o README inteiro; a animação é o ponto do perfil (decisão do dono). */`;
 
 async function card(w, h, theme, body, plainText) {
@@ -215,12 +233,14 @@ ${body}
 </svg>`;
 }
 
-const sq = (x, y, size, fill, delay, cls = "pop", extra = "", dur, opts) =>
-  `<rect class="tf ${animClass(cls, delay, dur, opts)}" x="${r2(x)}" y="${r2(y)}" width="${size}" height="${size}" rx="${r2(size * 0.24)}" fill="${fill}" ${extra}/>`;
+// saída dissolvendo: instante próprio por posição (ordem aleatória, como no vídeo)
+const dissolveAt = (seed) => Math.round((EXIT0 + rand(`dissolve|${seed}`) * 1.1) / 0.1) * 0.1;
+const sq = (x, y, size, fill, delay, cls = "pop", extra = "", dur, opts = {}) =>
+  `<rect class="tf ${animClass(cls, delay, dur, { exit: dissolveAt(`${r2(x)},${r2(y)}`), ...opts })}" x="${r2(x)}" y="${r2(y)}" width="${size}" height="${size}" rx="${r2(size * 0.24)}" fill="${fill}" ${extra}/>`;
 const txt = (x, y, s, size, fill, { weight = 400, anchor = "start", delay = 0, cls = "fade", ls = "", dur, opacity } = {}) =>
-  `<text${cls ? ` class="tf ${animClass(cls, delay, dur)}"` : ""}${opacity != null ? ` opacity="${opacity}"` : ""} x="${r2(x)}" y="${r2(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${ls}"` : ""}>${esc(s)}</text>`;
-const grp = (cls, delay, inner, dur, opts) =>
-  `<g class="tf ${animClass(cls, delay, dur, opts)}">${inner}</g>`;
+  `<text${cls ? ` class="tf ${animClass(cls, delay, dur, { exit: dissolveAt(`t${r2(x)},${r2(y)},${s}`) })}"` : ""}${opacity != null ? ` opacity="${opacity}"` : ""} x="${r2(x)}" y="${r2(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${ls}"` : ""}>${esc(s)}</text>`;
+const grp = (cls, delay, inner, dur, opts = {}) =>
+  `<g class="tf ${animClass(cls, delay, dur, { exit: dissolveAt(`g${delay},${inner.length}`), ...opts })}">${inner}</g>`;
 const label = (t, x, y, s, delay = 0.1) =>
   sq(x, y - 13, 14, t.squares[3], delay) + txt(x + 24, y, s.toUpperCase(), 17, t.sub, { weight: 700, delay: delay + 0.08, cls: "fadeL", ls: "3" });
 
@@ -284,9 +304,10 @@ function headerCard(theme) {
   const pitch = 348 / PHOTO_N, ps = 5, px = 44, py = 40;
   for (let row = 0; row < PHOTO_N; row++) for (let col = 0; col < PHOTO_N; col++) {
     const tone = photoTone(theme, PHOTO[row * PHOTO_N + col]);
-    // onda a partir do centro do rosto: a foto "revela" em ripple
-    const dist = Math.hypot(col - (PHOTO_N - 1) / 2, row - (PHOTO_N - 1) / 2);
-    const delay = 0.15 + dist * 0.03 + rand(`p${col}-${row}`) * 0.05;
+    // como no vídeo: a foto nasce de pontinhos esparsos que adensam em
+    // ordem aleatória até o rosto resolver (~2,6s); fundo entra por último
+    const r = rand(`p${col}-${row}`);
+    const delay = tone === 0 ? 1.6 + r * 1.1 : Math.pow(r, 1.35) * 2.15;
     b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
@@ -299,22 +320,27 @@ function headerCard(theme) {
     const x = nx + col * np, y = ny + row * np;
     if (lit) {
       const tone = 3 + (rand(`n${col}-${row}`) > 0.72 ? 1 : 0);
-      // nome acende quadrado por quadrado, da esquerda para a direita,
-      // e depois uma onda de brilho varre as letras já montadas
-      b += sq(x, y, ns, t.squares[Math.min(4, tone)], 0.65 + col * 0.05, "glow", "", undefined,
-        { pulse: 5.1 + col * 0.028 });
+      // a letra resolve do ruído, da esquerda para a direita (~1,5s→3,4s),
+      // e depois uma onda de brilho varre o nome já montado
+      b += sq(x, y, ns, t.squares[Math.min(4, tone)], 1.5 + col * 0.045, "glow", "", undefined,
+        { pulse: 4.15 + col * 0.022 });
     } else {
-      const lvl = rand(`g${col}-${row}`) > 0.82 ? 1 : 0;
-      b += sq(x, y, ns, t.squares[lvl], 0.3 + col * 0.02, "popSoft");
+      // ruído: retângulo de quadrados aleatórios brilhantes que adensa no
+      // início e dissolve conforme a letra daquela coluna resolve; atrás
+      // fica só o quadrado vazio do gráfico
+      const lvl = 1 + Math.floor(rand(`g${col}-${row}`) * 3.4); // tons 1..4
+      b += sq(x, y, ns, t.squares[0], 2.2 + col * 0.03, "popSoft");
+      b += sq(x, y, ns, t.squares[Math.min(4, lvl)], rand(`gn${col}-${row}`) * 1.5, "noise", "", undefined,
+        { out: 1.65 + col * 0.045 + rand(`go${col}-${row}`) * 0.25 });
     }
   }
   b += `<g clip-path="url(#nameClip)"><rect class="sweep" x="${nx}" y="${ny - 6}" width="220" height="${7 * np + 12}" fill="url(#sweepG)"/></g>`;
   const tx = nx + 2;
-  b += txt(tx, 252, config.role, 27, t.text, { weight: 700, delay: 2.45 });
-  b += txt(tx, 292, config.bio.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim(), 21, t.sub, { delay: 2.65 });
-  b += sq(tx, 318, 14, t.squares[3], 2.85);
-  b += txt(tx + 24, 331, `${config.location}  ·  ${config.blog}`, 19, t.sub, { delay: 2.9, cls: "fadeL" });
-  b += txt(tx + 24, 366, `@${config.username}  ·  twitter.com/${config.twitter}`, 19, t.sub, { delay: 3.05, cls: "fadeL" });
+  b += txt(tx, 252, config.role, 27, t.text, { weight: 700, delay: 3.35 });
+  b += txt(tx, 292, config.bio.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim(), 21, t.sub, { delay: 3.55 });
+  b += sq(tx, 318, 14, t.squares[3], 3.75);
+  b += txt(tx + 24, 331, `${config.location}  ·  ${config.blog}`, 19, t.sub, { delay: 3.8, cls: "fadeL" });
+  b += txt(tx + 24, 366, `@${config.username}  ·  twitter.com/${config.twitter}`, 19, t.sub, { delay: 3.95, cls: "fadeL" });
   const plain = config.role + config.bio + config.location + config.blog + config.username + config.twitter;
   return card(1280, 420, theme, b, plain);
 }
@@ -356,7 +382,7 @@ function stackCard(theme) {
   config.stack.forEach((name, i) => {
     const col = i % perRow, row = Math.floor(i / perRow);
     const x = x0 + col * (bw + gap), y = y0 + row * (bh + gap);
-    const d = 0.25 + (col + row * 4) * 0.13; // flip em onda diagonal
+    const d = 0.25 + i * 0.22; // flip um a um, ordem de leitura
     const icon = ICONS[name];
     const brand = ["000000", "2D3748"].includes(icon.hex) ? t.text : `#${icon.hex}`;
     b += grp("flip", d, `
@@ -376,15 +402,15 @@ function statsCard(theme) {
   stats.forEach((s, i) => {
     const cx = 86 + i * 116;
     const blocks = s.value === 0 ? 0 : Math.max(1, Math.round(1 + Math.log2(s.value + 1) * 1.15));
-    const towerStart = 0.35 + i * 0.3;
+    const towerStart = 0.35 + i * 0.35;
     for (let k = 0; k < blocks; k++) { // torre sobe bloco a bloco, cada um caindo com bounce
       const y = base - (k + 1) * (bs + bg) + bg;
       const tone = k === blocks - 1 ? 4 : k > blocks - 3 ? 3 : 2;
-      b += sq(cx - bs / 2, y, bs, t.squares[tone], towerStart + k * 0.17, "drop");
+      b += sq(cx - bs / 2, y, bs, t.squares[tone], towerStart + k * 0.22, "drop");
     }
     if (blocks === 0) b += sq(cx - bs / 2, base - bs, bs, t.squares[0], towerStart, "drop");
     const numY = base - Math.max(blocks, 1) * (bs + bg) - 14;
-    const towerDone = towerStart + Math.max(blocks - 1, 0) * 0.17 + 0.45;
+    const towerDone = towerStart + Math.max(blocks - 1, 0) * 0.22 + 0.45;
     // número conta até o valor final enquanto a torre termina de subir
     if (s.value > 1) {
       const steps = [...new Set([0.3, 0.55, 0.8].map((f) => Math.round(s.value * f)))].filter((v) => v > 0 && v < s.value);
@@ -413,10 +439,10 @@ function languagesCard(theme) {
   cells.slice(0, 100).forEach((name, i) => {
     const col = i % 10, row = Math.floor(i / 10);
     // grade preenche quadrado a quadrado em onda diagonal
-    b += sq(gx + col * (gs + gg), gy + row * (gs + gg), gs, LANG_COLORS[name] ?? t.squares[3], 0.3 + (col + row) * 0.075);
+    b += sq(gx + col * (gs + gg), gy + row * (gs + gg), gs, LANG_COLORS[name] ?? t.squares[3], 0.3 + i * 0.023);
   });
   shares.forEach((l, i) => {
-    const y = 118 + i * 44, d = 1.15 + i * 0.2;
+    const y = 118 + i * 44, d = 1.6 + i * 0.22;
     b += sq(404, y - 15, 17, LANG_COLORS[l.name] ?? t.squares[3], d);
     b += txt(432, y, l.name, 17, t.text, { weight: 700, delay: d + 0.06, cls: "fadeL" });
     b += txt(594, y, `${l.pct}%`, 17, t.sub, { anchor: "end", delay: d + 0.14, cls: "chip" });
@@ -452,11 +478,11 @@ function streakCard(theme) {
     // o ano acende em varredura por semanas; dias ativos acendem depois,
     // e o dia da maior sequência entra por último pulsando
     if (isBest) {
-      b += sq(gx + col * gp, gy + row * gp, gs, t.squares[Math.min(4, d.lvl)], 2.3, "pulse",
+      b += sq(gx + col * gp, gy + row * gp, gs, t.squares[Math.min(4, d.lvl)], 2.6, "pulse",
         `stroke="${t.squares[4]}" stroke-width="2.5"`);
     } else if (d.n > 0) {
       b += sq(gx + col * gp, gy + row * gp, gs, t.squares[Math.min(4, d.lvl)], 1.05 + col * 0.022, "glow", "", undefined,
-        { pulse: 5.6 + col * 0.02 });
+        { pulse: 4.4 + col * 0.012 });
     } else {
       b += sq(gx + col * gp, gy + row * gp, gs, t.squares[0], 0.25 + col * 0.028 + row * 0.015, "popSoft");
     }
@@ -568,19 +594,19 @@ const CARDS = [
   ["footer", footerCard, "git push origin main — Everything up-to-date"],
 ];
 
-await mkdir(join(root, "profile/cards-v4"), { recursive: true });
+await mkdir(join(root, "profile/cards-v5"), { recursive: true });
 for (const [name, fn] of CARDS) {
   for (const theme of ["dark", "light"]) {
     const svg = await fn(theme);
-    await writeFile(join(root, `profile/cards-v4/${name}-${theme}.svg`), svg);
-    console.log(`profile/cards-v4/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
+    await writeFile(join(root, `profile/cards-v5/${name}-${theme}.svg`), svg);
+    console.log(`profile/cards-v5/${name}-${theme}.svg`, `${Math.round(svg.length / 1024)} KB`);
   }
 }
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v4/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v4/${name}-light.svg">
-  <img alt="${esc(alt)}" src="profile/cards-v4/${name}-dark.svg" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards-v5/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards-v5/${name}-light.svg">
+  <img alt="${esc(alt)}" src="profile/cards-v5/${name}-dark.svg" width="${width}">
 </picture>`;
 const altOf = (name) => CARDS.find(([n]) => n === name)[2];
 
