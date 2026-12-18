@@ -309,16 +309,19 @@ function photoTone(theme, { lum, sat }) {
 }
 const PHOTO = await photoGrid();
 
-// ---------- fonte pixel 5×7 ----------
+// ---------- fonte pixel alta 5×13 (variante C) ----------
+// SATOCHY tem 7 letras: com glifos altos o nome preenche o vertical do
+// header mantendo as células perfeitamente quadradas.
 const GLYPHS = {
-  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-  C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
-  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
-  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  S: ["01111", "10000", "10000", "10000", "10000", "01110", "00001", "00001", "00001", "00001", "00001", "10001", "01110"],
+  A: ["01110", "10001", "10001", "10001", "10001", "11111", "10001", "10001", "10001", "10001", "10001", "10001", "10001"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "10000", "01111"],
+  H: ["10001", "10001", "10001", "10001", "10001", "11111", "10001", "10001", "10001", "10001", "10001", "10001", "10001"],
+  Y: ["10001", "10001", "10001", "01010", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100", "00100"],
 };
+const GLYPH_ROWS = 13;
 
 const ICONS = {
   TypeScript: icons.siTypescript, JavaScript: icons.siJavascript, React: icons.siReact,
@@ -361,12 +364,12 @@ function headerCard(theme) {
     b += sq(px + col * pitch, py + row * pitch, ps, t.photo[tone], delay, tone === 0 ? "popSoft" : "pop");
   }
   // nome em quadrados: gráfico aleatório atrás, letras acendem da esquerda p/ direita
-  const name = config.name, cols0 = name.length * 6 - 1, nx = 428, ny = 72;
+  const name = config.name, cols0 = name.length * 6 - 1, nx = 428, ny = 32;
   const np = (1264 - 40 - nx) / cols0, ns = np - 2.6;
   const cols = cols0;
   b += `<defs><linearGradient id="sweepG" x1="0" x2="1"><stop offset="0" stop-color="${t.squares[4]}" stop-opacity="0"/><stop offset=".5" stop-color="${t.squares[4]}" stop-opacity=".8"/><stop offset="1" stop-color="${t.squares[4]}" stop-opacity="0"/></linearGradient>
-<clipPath id="nameClip"><rect x="${nx}" y="${ny - 6}" width="${cols * np}" height="${7 * np + 12}"/></clipPath></defs>`;
-  for (let row = 0; row < 7; row++) for (let col = 0; col < cols; col++) {
+<clipPath id="nameClip"><rect x="${nx}" y="${ny - 6}" width="${cols * np}" height="${GLYPH_ROWS * np + 12}"/></clipPath></defs>`;
+  for (let row = 0; row < GLYPH_ROWS; row++) for (let col = 0; col < cols; col++) {
     const lit = GLYPHS[name[Math.floor(col / 6)]]?.[row]?.[col % 6] === "1";
     const x = nx + col * np, y = ny + row * np;
     if (lit) {
@@ -385,11 +388,12 @@ function headerCard(theme) {
         { out: 1.65 + col * 0.045 + rand(`go${col}-${row}`) * 0.25 });
     }
   }
-  b += `<g clip-path="url(#nameClip)"><rect class="sweep" x="${nx}" y="${ny - 6}" width="220" height="${7 * np + 12}" fill="url(#sweepG)"/></g>`;
+  b += `<g clip-path="url(#nameClip)"><rect class="sweep" x="${nx}" y="${ny - 6}" width="220" height="${GLYPH_ROWS * np + 12}" fill="url(#sweepG)"/></g>`;
+  // subtextos alinhados à base da foto (foto: y=36 + 348 = 384)
   const tx = nx + 2;
-  b += txt(tx, 272, config.role, 24, t.text, { weight: 700, delay: 3.35 });
-  b += sq(tx, 304, 13, t.squares[3], 3.6);
-  b += txt(tx + 23, 316, config.location, 19, t.sub, { delay: 3.65, cls: "fadeL" });
+  b += txt(tx, 340, config.role, 24, t.text, { weight: 700, delay: 3.35 });
+  b += sq(tx, 365, 13, t.squares[3], 3.6);
+  b += txt(tx + 23, 378, config.location, 19, t.sub, { delay: 3.65, cls: "fadeL" });
   const plain = config.role + config.location;
   return card(1264, 420, theme, b, plain);
 }
