@@ -410,7 +410,7 @@ function aboutCard(theme) {
       b += txt(mx, y, "(HEAD → main)", 18, t.squares[3], { weight: 700, delay: d + 0.12, cls: "fadeL" });
       mx += 158;
     }
-    b += txt(mx, y, r.message, r.head ? 17 : 18, t.text, { delay: d + 0.16 });
+    b += txt(mx, y, r.message, 18, t.text, { delay: d + 0.16 });
     b += txt(1224, y, r.date, 16, t.sub, { anchor: "end", delay: d + 0.22 });
   });
   const plain = "about git log --graph (HEAD → main) " + rows.map((r) => r.message + r.date).join("");
